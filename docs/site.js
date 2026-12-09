@@ -1,0 +1,16 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
+const labels={planned:"制作予定",draft:"試験草稿・未査読",reviewed:"査読済み",published:"公開済み",archived:"旧版"};
+const params=new URLSearchParams(location.search);
+const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error("取得失敗: "+r.status);return r.json()};
+function link(n){const a=el("a",n.title);a.href="note.html?id="+encodeURIComponent(n.id);return a}
+function entry(n){const li=el("li");li.append(link(n),el("span",n.id+" · "+labels[n.status],"tag"));return li}
+function listing(root,title,arr){if(!arr.length)return;root.append(el("h2",title));const ul=el("ul");arr.forEach(n=>ul.append(entry(n)));root.append(ul)}
+async function main(){const c=await get("data/catalog.json"),map=new Map(c.notes.map(n=>[n.id,n]));
+if($("note")){const n=map.get(params.get("id"));const root=$("note");root.replaceChildren();if(!n){root.append(el("h1","ノートが見つかりません"));return}
+document.title=n.title+" | 投資理論";root.append(el("p",n.id+" · "+labels[n.status],"muted"),el("h1",n.title),el("p","実装: "+(n.implementation==="implemented"?"実装済み":"未実装")+" / 実証: "+(n.validation==="not_validated"?"未検証":n.validation),"muted"));
+if(n.status==="draft"||n.status==="reviewed"||n.status==="published"){const d=await get("data/notes/"+n.id+".json");if(n.status==="draft")root.append(el("p","試験草稿です。査読・実証を完了していません。","notice"));root.append(el("p",d.summary));for(const s of d.sections){if(s.proof){const box=el("details");box.append(el("summary",s.heading),el("p",s.text));root.append(box)}else root.append(el("h2",s.heading),el("p",s.text))}}else root.append(el("p","本文は制作予定です。","notice"));
+listing(root,"前提知識",n.prerequisites.map(id=>map.get(id)).filter(Boolean));listing(root,"後続知識",c.notes.filter(x=>x.prerequisites.includes(n.id)));if(n.references.length){root.append(el("h2","参考文献"));for(const r of n.references){const p=el("p",r.title);if(r.url&&/^https?:\/\//.test(r.url)){const a=el("a"," 出典");a.href=r.url;p.append(a)}root.append(p)}}if(window.MathJax?.typesetPromise){await window.MathJax.typesetPromise([root])}else if(n.status!=="planned"){root.append(el("p","数式表示ライブラリを読み込めませんでした。TeX 原文を表示しています。","notice"))}return}
+const input=$("search"),status=$("status"),type=params.get("type");status.value=params.get("status")||"";function draw(){const q=input.value.trim().toLowerCase();const root=$("content");root.replaceChildren();const ns=c.notes.filter(n=>n.status!=="archived"&&(!type||n.type===type)&&(!status.value||n.status===status.value)&&(!q||(n.title+" "+n.id).toLowerCase().includes(q)));$("count").textContent=ns.length+" 件（全 "+c.notes.length+" 件）";for(const ch of c.chapters){const matches=ns.filter(n=>n.chapter===ch.id);if(!matches.length)continue;root.append(el("h2","第"+ch.id+"部　"+ch.title));for(const s of ch.sections){const items=matches.filter(n=>n.section===s.id);if(!items.length)continue;root.append(el("h3",s.title));const ul=el("ul");items.forEach(n=>ul.append(entry(n)));root.append(ul)}}if(!ns.length)root.append(el("p","該当する知識はありません。"))}input.addEventListener("input",draw);status.addEventListener("change",draw);draw()}
+main().catch(e=>{const root=$("note")||$("content");root.replaceChildren(el("p","読み込みに失敗しました。再読み込みしてください。 "+e.message,"notice"))});

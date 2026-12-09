@@ -1,0 +1,46 @@
+{
+  "id": "T-9999",
+  "summary": "目的の要約",
+  "sections": [
+    {
+      "heading": "目的・背景",
+      "text": ""
+    },
+    {
+      "heading": "数学的仮定とモデル化",
+      "text": ""
+    },
+    {
+      "heading": "定義・命題",
+      "text": ""
+    },
+    {
+      "heading": "証明",
+      "text": "",
+      "proof": true
+    },
+    {
+      "heading": "帰結・具体例",
+      "text": ""
+    },
+    {
+      "heading": "観測量・適用条件",
+      "text": ""
+    },
+    {
+      "heading": "限界・反例",
+      "text": ""
+    },
+    {
+      "heading": "関連戦略・参考文献",
+      "text": ""
+    }
+  ],
+  "application": {
+    "inputs": [],
+    "assumptions": [],
+    "decision": "未整備",
+    "outputs": [],
+    "withdrawal": []
+  }
+}

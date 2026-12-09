@@ -1,0 +1,22 @@
+{
+  "id": "M-0001",
+  "summary": "期待利益の定義に必要な確率変数と期待値。",
+  "sections": [
+    {
+      "heading": "目的",
+      "text": "不確実な損益を確率変数として記述する。"
+    },
+    {
+      "heading": "定義",
+      "text": "確率空間 \\((\\Omega,\\mathcal F,\\mathbb P)\\) 上の可測写像 \\(X:\\Omega\\to\\mathbb R\\) を実確率変数という. \\(\\mathbb E[|X|]<\\infty\\) のとき, 期待値を \\(\\mathbb E[X]=\\int_\\Omega X\\,d\\mathbb P\\) と定める."
+    },
+    {
+      "heading": "有限の場合",
+      "text": "\\(X\\) が値 \\(x_1,\\ldots,x_n\\) を確率 \\(p_1,\\ldots,p_n\\) で取るならば, \\(\\mathbb E[X]=\\sum_{i=1}^n p_ix_i\\) である."
+    },
+    {
+      "heading": "例",
+      "text": "利益100円と損失60円が同確率で生じると仮定すると、期待利益は20円である。仮想例であって、現実の勝率を示さない。"
+    }
+  ]
+}

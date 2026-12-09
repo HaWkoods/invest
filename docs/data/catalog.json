@@ -1,0 +1,1258 @@
+{
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "id": "I",
+      "title": "投資の基礎",
+      "sections": [
+        {
+          "id": "I-1",
+          "title": "利益・収益率"
+        },
+        {
+          "id": "I-2",
+          "title": "情報と資産過程"
+        },
+        {
+          "id": "I-3",
+          "title": "利益獲得可能性"
+        }
+      ]
+    },
+    {
+      "id": "II",
+      "title": "市場構造論",
+      "sections": [
+        {
+          "id": "II-1",
+          "title": "注文と約定"
+        },
+        {
+          "id": "II-2",
+          "title": "流動性と価格形成"
+        }
+      ]
+    },
+    {
+      "id": "III",
+      "title": "価格変動論",
+      "sections": [
+        {
+          "id": "III-1",
+          "title": "確率的価格モデル"
+        },
+        {
+          "id": "III-2",
+          "title": "トレンドと平均回帰"
+        },
+        {
+          "id": "III-3",
+          "title": "変動性"
+        }
+      ]
+    },
+    {
+      "id": "IV",
+      "title": "情報・予測理論",
+      "sections": [
+        {
+          "id": "IV-1",
+          "title": "統計的推定"
+        },
+        {
+          "id": "IV-2",
+          "title": "時系列予測"
+        },
+        {
+          "id": "IV-3",
+          "title": "注文情報解析"
+        }
+      ]
+    },
+    {
+      "id": "V",
+      "title": "企業価値論",
+      "sections": [
+        {
+          "id": "V-1",
+          "title": "財務分析"
+        },
+        {
+          "id": "V-2",
+          "title": "価値評価"
+        }
+      ]
+    },
+    {
+      "id": "VI",
+      "title": "投資意思決定論",
+      "sections": [
+        {
+          "id": "VI-1",
+          "title": "効用と意思決定"
+        },
+        {
+          "id": "VI-2",
+          "title": "最適停止と制御"
+        }
+      ]
+    },
+    {
+      "id": "VII",
+      "title": "資金配分・リスク論",
+      "sections": [
+        {
+          "id": "VII-1",
+          "title": "資産成長"
+        },
+        {
+          "id": "VII-2",
+          "title": "ポートフォリオ"
+        },
+        {
+          "id": "VII-3",
+          "title": "リスク尺度"
+        }
+      ]
+    },
+    {
+      "id": "VIII",
+      "title": "注文・執行理論",
+      "sections": [
+        {
+          "id": "VIII-1",
+          "title": "取引費用"
+        },
+        {
+          "id": "VIII-2",
+          "title": "約定と最適執行"
+        }
+      ]
+    },
+    {
+      "id": "IX",
+      "title": "投資戦略各論",
+      "sections": [
+        {
+          "id": "IX-1",
+          "title": "方向性戦略"
+        },
+        {
+          "id": "IX-2",
+          "title": "相対価値戦略"
+        },
+        {
+          "id": "IX-3",
+          "title": "企業情報戦略"
+        }
+      ]
+    },
+    {
+      "id": "X",
+      "title": "投資戦略検証論",
+      "sections": [
+        {
+          "id": "X-1",
+          "title": "検証設計"
+        },
+        {
+          "id": "X-2",
+          "title": "統計的評価"
+        }
+      ]
+    },
+    {
+      "id": "XI",
+      "title": "投資理論の適用論",
+      "sections": [
+        {
+          "id": "XI-1",
+          "title": "市場状態判定"
+        },
+        {
+          "id": "XI-2",
+          "title": "モデル選択"
+        }
+      ]
+    },
+    {
+      "id": "XII",
+      "title": "投資理論の統合論",
+      "sections": [
+        {
+          "id": "XII-1",
+          "title": "戦略統合"
+        },
+        {
+          "id": "XII-2",
+          "title": "適応と更新"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "id": "M-0001",
+      "type": "M",
+      "title": "確率変数・期待値",
+      "section": "I-2",
+      "chapter": "I",
+      "prerequisites": [],
+      "relations": [],
+      "status": "draft",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated",
+      "summary": "期待利益の定義に必要な確率変数と期待値。"
+    },
+    {
+      "id": "M-0002",
+      "type": "M",
+      "title": "条件付き期待値",
+      "section": "I-2",
+      "chapter": "I",
+      "prerequisites": [
+        "M-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "M-0003",
+      "type": "M",
+      "title": "フィルトレーションと確率過程",
+      "section": "I-2",
+      "chapter": "I",
+      "prerequisites": [
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0001",
+      "type": "T",
+      "title": "投資利益と収益率",
+      "section": "I-1",
+      "chapter": "I",
+      "prerequisites": [],
+      "relations": [],
+      "status": "draft",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated",
+      "summary": "価格差、保有量、費用を区別し、純利益と収益率を定義する。"
+    },
+    {
+      "id": "T-0002",
+      "type": "T",
+      "title": "期待純利益と損益分岐条件",
+      "section": "I-1",
+      "chapter": "I",
+      "prerequisites": [
+        "T-0001",
+        "M-0001"
+      ],
+      "relations": [],
+      "status": "draft",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated",
+      "summary": "二値損益モデルにおける正の期待純利益の必要十分条件。"
+    },
+    {
+      "id": "T-0003",
+      "type": "T",
+      "title": "自己金融戦略と資産過程",
+      "section": "I-2",
+      "chapter": "I",
+      "prerequisites": [
+        "T-0001",
+        "M-0003"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0004",
+      "type": "T",
+      "title": "マルチンゲールと期待利益",
+      "section": "I-3",
+      "chapter": "I",
+      "prerequisites": [
+        "T-0003",
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0005",
+      "type": "T",
+      "title": "裁定とリスクプレミアム",
+      "section": "I-3",
+      "chapter": "I",
+      "prerequisites": [
+        "T-0003"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "F-0001",
+      "type": "F",
+      "title": "注文板・成行注文・指値注文",
+      "section": "II-1",
+      "chapter": "II",
+      "prerequisites": [],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "F-0002",
+      "type": "F",
+      "title": "約定・歩み値・注文優先順位",
+      "section": "II-1",
+      "chapter": "II",
+      "prerequisites": [
+        "F-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0006",
+      "type": "T",
+      "title": "スプレッドと市場流動性",
+      "section": "II-2",
+      "chapter": "II",
+      "prerequisites": [
+        "F-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0007",
+      "type": "T",
+      "title": "市場インパクト",
+      "section": "II-2",
+      "chapter": "II",
+      "prerequisites": [
+        "T-0006"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0008",
+      "type": "T",
+      "title": "ランダムウォークと拡散過程",
+      "section": "III-1",
+      "chapter": "III",
+      "prerequisites": [
+        "M-0003"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0009",
+      "type": "T",
+      "title": "平均回帰モデル",
+      "section": "III-2",
+      "chapter": "III",
+      "prerequisites": [
+        "T-0008"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0010",
+      "type": "T",
+      "title": "モメンタムとトレンド",
+      "section": "III-2",
+      "chapter": "III",
+      "prerequisites": [
+        "T-0001",
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0011",
+      "type": "T",
+      "title": "ボラティリティ推定",
+      "section": "III-3",
+      "chapter": "III",
+      "prerequisites": [
+        "T-0001",
+        "M-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "M-0004",
+      "type": "M",
+      "title": "統計的推定と仮説検定",
+      "section": "IV-1",
+      "chapter": "IV",
+      "prerequisites": [
+        "M-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0012",
+      "type": "T",
+      "title": "ベイズ推定と予測更新",
+      "section": "IV-1",
+      "chapter": "IV",
+      "prerequisites": [
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0013",
+      "type": "T",
+      "title": "AR・ARMAモデル",
+      "section": "IV-2",
+      "chapter": "IV",
+      "prerequisites": [
+        "M-0004",
+        "T-0008"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0014",
+      "type": "T",
+      "title": "GARCHモデル",
+      "section": "IV-2",
+      "chapter": "IV",
+      "prerequisites": [
+        "T-0011",
+        "T-0013"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0015",
+      "type": "T",
+      "title": "静的注文板不均衡",
+      "section": "IV-3",
+      "chapter": "IV",
+      "prerequisites": [
+        "F-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0016",
+      "type": "T",
+      "title": "注文フロー不均衡（OFI）",
+      "section": "IV-3",
+      "chapter": "IV",
+      "prerequisites": [
+        "F-0002",
+        "T-0015"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0017",
+      "type": "T",
+      "title": "マイクロプライス",
+      "section": "IV-3",
+      "chapter": "IV",
+      "prerequisites": [
+        "T-0015",
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "F-0003",
+      "type": "F",
+      "title": "財務三表と開示時点",
+      "section": "V-1",
+      "chapter": "V",
+      "prerequisites": [],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0018",
+      "type": "T",
+      "title": "収益性・成長性・財務健全性",
+      "section": "V-1",
+      "chapter": "V",
+      "prerequisites": [
+        "F-0003"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0019",
+      "type": "T",
+      "title": "割引キャッシュフロー法",
+      "section": "V-2",
+      "chapter": "V",
+      "prerequisites": [
+        "F-0003",
+        "T-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0020",
+      "type": "T",
+      "title": "残余利益モデルと相対評価",
+      "section": "V-2",
+      "chapter": "V",
+      "prerequisites": [
+        "T-0019"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0021",
+      "type": "T",
+      "title": "期待効用と意思決定",
+      "section": "VI-1",
+      "chapter": "VI",
+      "prerequisites": [
+        "M-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0022",
+      "type": "T",
+      "title": "初到達時刻",
+      "section": "VI-2",
+      "chapter": "VI",
+      "prerequisites": [
+        "M-0003",
+        "T-0008"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0023",
+      "type": "T",
+      "title": "最適停止理論",
+      "section": "VI-2",
+      "chapter": "VI",
+      "prerequisites": [
+        "T-0022",
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0024",
+      "type": "T",
+      "title": "動的計画法と確率制御",
+      "section": "VI-2",
+      "chapter": "VI",
+      "prerequisites": [
+        "T-0023"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0025",
+      "type": "T",
+      "title": "期待対数成長率とKelly基準",
+      "section": "VII-1",
+      "chapter": "VII",
+      "prerequisites": [
+        "T-0002",
+        "T-0021"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0026",
+      "type": "T",
+      "title": "平均分散ポートフォリオ",
+      "section": "VII-2",
+      "chapter": "VII",
+      "prerequisites": [
+        "M-0004",
+        "T-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0027",
+      "type": "T",
+      "title": "ファクターモデルと分散投資",
+      "section": "VII-2",
+      "chapter": "VII",
+      "prerequisites": [
+        "T-0026"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0028",
+      "type": "T",
+      "title": "VaR・Expected Shortfall",
+      "section": "VII-3",
+      "chapter": "VII",
+      "prerequisites": [
+        "M-0001"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0029",
+      "type": "T",
+      "title": "破産確率とドローダウン",
+      "section": "VII-3",
+      "chapter": "VII",
+      "prerequisites": [
+        "T-0003",
+        "T-0022"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0030",
+      "type": "T",
+      "title": "取引費用とスリッページ",
+      "section": "VIII-1",
+      "chapter": "VIII",
+      "prerequisites": [
+        "T-0002",
+        "T-0006"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0031",
+      "type": "T",
+      "title": "指値注文の約定確率",
+      "section": "VIII-2",
+      "chapter": "VIII",
+      "prerequisites": [
+        "F-0002",
+        "M-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0032",
+      "type": "T",
+      "title": "最適執行と市場インパクト",
+      "section": "VIII-2",
+      "chapter": "VIII",
+      "prerequisites": [
+        "T-0007",
+        "T-0024",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0001",
+      "type": "S",
+      "title": "損益分岐条件に基づく取引選択",
+      "section": "IX-1",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0002"
+      ],
+      "relations": [],
+      "status": "draft",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated",
+      "summary": "推定された損益と費用を基に取引候補を比較する、未検証の戦略骨格。"
+    },
+    {
+      "id": "S-0002",
+      "type": "S",
+      "title": "平均回帰型戦略",
+      "section": "IX-1",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0009",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0003",
+      "type": "S",
+      "title": "モメンタム戦略",
+      "section": "IX-1",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0010",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0004",
+      "type": "S",
+      "title": "ブレイクアウト戦略",
+      "section": "IX-1",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0010",
+        "T-0022",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0005",
+      "type": "S",
+      "title": "注文情報を用いた短期戦略",
+      "section": "IX-1",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0016",
+        "T-0017",
+        "T-0031"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0033",
+      "type": "T",
+      "title": "共和分と価格差モデル",
+      "section": "IX-2",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0013",
+        "M-0004"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0006",
+      "type": "S",
+      "title": "ペアトレード",
+      "section": "IX-2",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0033",
+        "T-0009",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0007",
+      "type": "S",
+      "title": "マーケットメイクと在庫管理",
+      "section": "IX-2",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0031",
+        "T-0024",
+        "T-0007"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0008",
+      "type": "S",
+      "title": "バリュー投資",
+      "section": "IX-3",
+      "chapter": "IX",
+      "prerequisites": [
+        "T-0019",
+        "T-0020"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "S-0009",
+      "type": "S",
+      "title": "決算イベント戦略",
+      "section": "IX-3",
+      "chapter": "IX",
+      "prerequisites": [
+        "F-0003",
+        "T-0012",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0034",
+      "type": "T",
+      "title": "バックテストと時系列分割",
+      "section": "X-1",
+      "chapter": "X",
+      "prerequisites": [
+        "T-0003",
+        "T-0030"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0035",
+      "type": "T",
+      "title": "先読み・生存者バイアス",
+      "section": "X-1",
+      "chapter": "X",
+      "prerequisites": [
+        "T-0034"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0036",
+      "type": "T",
+      "title": "多重検定とバックテスト過学習",
+      "section": "X-2",
+      "chapter": "X",
+      "prerequisites": [
+        "M-0004",
+        "T-0034"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0037",
+      "type": "T",
+      "title": "リスク調整後収益の比較",
+      "section": "X-2",
+      "chapter": "X",
+      "prerequisites": [
+        "T-0028",
+        "T-0034"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "E-0001",
+      "type": "E",
+      "title": "損益分岐戦略の模擬検証",
+      "section": "X-2",
+      "chapter": "X",
+      "prerequisites": [
+        "S-0001",
+        "T-0034"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "E-0002",
+      "type": "E",
+      "title": "平均回帰・モメンタムの実証比較",
+      "section": "X-2",
+      "chapter": "X",
+      "prerequisites": [
+        "S-0002",
+        "S-0003",
+        "T-0036"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0001",
+      "type": "A",
+      "title": "平均回帰モデルの適用判定",
+      "section": "XI-1",
+      "chapter": "XI",
+      "prerequisites": [
+        "T-0009",
+        "M-0004"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0002",
+      "type": "A",
+      "title": "レジーム転換・変化点検出",
+      "section": "XI-1",
+      "chapter": "XI",
+      "prerequisites": [
+        "T-0013",
+        "M-0004"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0003",
+      "type": "A",
+      "title": "モデル選択と予測評価",
+      "section": "XI-2",
+      "chapter": "XI",
+      "prerequisites": [
+        "T-0034",
+        "T-0036"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0004",
+      "type": "A",
+      "title": "取引見送りと判定不能",
+      "section": "XI-2",
+      "chapter": "XI",
+      "prerequisites": [
+        "T-0002",
+        "A-0003"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0005",
+      "type": "A",
+      "title": "複数モデルの予測統合",
+      "section": "XII-1",
+      "chapter": "XII",
+      "prerequisites": [
+        "A-0003",
+        "T-0012"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0006",
+      "type": "A",
+      "title": "戦略間資金配分と頑健性",
+      "section": "XII-1",
+      "chapter": "XII",
+      "prerequisites": [
+        "T-0026",
+        "T-0028",
+        "A-0005"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "A-0007",
+      "type": "A",
+      "title": "オンライン学習と戦略更新",
+      "section": "XII-2",
+      "chapter": "XII",
+      "prerequisites": [
+        "A-0002",
+        "A-0003"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "P-0001",
+      "type": "P",
+      "title": "The Price Impact of Order Book Events（読解予定）",
+      "section": "IV-3",
+      "chapter": "IV",
+      "prerequisites": [],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "P-0002",
+      "type": "P",
+      "title": "A New Interpretation of Information Rate（読解予定）",
+      "section": "VII-1",
+      "chapter": "VII",
+      "prerequisites": [],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    }
+  ]
+}

@@ -1,1 +1,11 @@
-# invest
+# 投資理論
+
+学習サイトを先行する教育・研究プロジェクト。
+
+- [制作規約](docs/production-rules.md)
+- [詳細目次・知識台帳](docs/data/catalog.json)
+- [開発仕様](docs/development.md)
+
+ローカル閲覧: `python -m http.server 8000 --directory docs` → http://localhost:8000/ 。ファイルを直接開かずHTTP経由で閲覧する。
+
+検査: `python -m pip install jsonschema` の後 `python scripts/validate.py`。公開: Settings → Pages → Deploy from a branch → main /docs → Save。公開URLは設定・デプロイ後に確認する。
