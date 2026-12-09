@@ -48,7 +48,7 @@ function validateDerived(record,schema){
   for(const x of [...a.bars,...a.boundary_events])if(x.observed_row_count!==x.row_indices.length)errors.push({path:"/value/aggregation",message:"ROW_COUNT"});
   if(a.instrument_id!==record.instrument_id||a.input_packet_ref!==record.input_packet_ref||a.dataset_kind!==record.dataset_kind)errors.push({path:"/value/aggregation",message:"PROVENANCE_MISMATCH"});
  }
- if(record.value?.kind==="scalar_series")for(const [i,p] of record.value.points.entries())if(Date.parse(p.start)>=Date.parse(p.end))errors.push({path:"/value/points/"+i,message:"INVALID_PERIOD"});
+ if(["scalar_series","structured_series"].includes(record.value?.kind))for(const [i,p] of record.value.points.entries())if(Date.parse(p.start)>=Date.parse(p.end))errors.push({path:"/value/points/"+i,message:"INVALID_PERIOD"});
  return {ok:!errors.length,errors};
 }
 export {validateDerived};

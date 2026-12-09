@@ -117,7 +117,7 @@ const registry = [
       "price.true_range"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "ma.sma",
@@ -126,7 +126,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "ma.ema",
@@ -135,7 +135,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "ma.deviation",
@@ -145,7 +145,7 @@ const registry = [
       "ma.sma"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "band.bollinger",
@@ -155,7 +155,7 @@ const registry = [
       "ma.sma"
     ],
     "value_kind": "structured_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "oscillator.rsi",
@@ -164,7 +164,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "oscillator.macd",
@@ -173,7 +173,7 @@ const registry = [
       "ma.ema"
     ],
     "value_kind": "structured_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "volume.relative",
@@ -182,7 +182,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "price.channel",
@@ -191,7 +191,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "structured_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "book.spread",

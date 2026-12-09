@@ -32,7 +32,7 @@ function testAll(A,E,V,tickFn,fixture,observationSchema,schema,registry,assert){
  test("exact VWAP projection",()=>eq(find("trade.vwap").value.points[0].value.numerator,"2228"));
  test("coverage preserved",()=>eq(find("trade.count").value.points[0].value_scope,"observed_rows"));
  test("unknown empty retained",()=>eq(find("trade.turnover").value.points[2].value,null));
- test("planned never faked",()=>{eq(find("ma.sma").quality,"undefined");eq(find("ma.sma").reasons,["NOT_IMPLEMENTED"])});
+ test("strict SMA does not invent values",()=>{eq(find("ma.sma").quality,"defined");assert(find("ma.sma").value.points.every(p=>p.value===null))});
  test("provenance",()=>{eq(find("trade.vwap").input_packet_ref,cfg.input_packet_ref);eq(find("trade.vwap").dependency_result_ids,["result:bar.ohlcv"])});
  test("all results validate",()=>{for(const r of good.results){const v=V(r,schema);assert(v.ok,JSON.stringify(v.errors))}});
  test("unknown request",()=>eq(run(["not.real"]).ok,false));

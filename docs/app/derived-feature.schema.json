@@ -131,6 +131,9 @@
         },
         {
           "$ref": "#/$defs/approximation"
+        },
+        {
+          "$ref": "#/$defs/structuredSeries"
         }
       ]
     },
@@ -794,11 +797,261 @@
           "enum": [
             "binary64_log_ratio",
             "binary64_population_std",
-            "binary64_realized_volatility"
+            "binary64_realized_volatility",
+            "binary64_bollinger"
           ]
         },
         "error_bound": {
           "type": "null"
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "quality",
+        "reasons"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/rational"
+            },
+            {
+              "$ref": "#/$defs/approximation"
+            }
+          ]
+        },
+        "quality": {
+          "enum": [
+            "defined",
+            "undefined",
+            "invalid"
+          ]
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "const": "defined"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "components": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "middle",
+            "upper",
+            "lower"
+          ],
+          "properties": {
+            "middle": {
+              "$ref": "#/$defs/component"
+            },
+            "upper": {
+              "$ref": "#/$defs/component"
+            },
+            "lower": {
+              "$ref": "#/$defs/component"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "macd",
+            "signal",
+            "histogram"
+          ],
+          "properties": {
+            "macd": {
+              "$ref": "#/$defs/component"
+            },
+            "signal": {
+              "$ref": "#/$defs/component"
+            },
+            "histogram": {
+              "$ref": "#/$defs/component"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "upper",
+            "lower"
+          ],
+          "properties": {
+            "upper": {
+              "$ref": "#/$defs/component"
+            },
+            "lower": {
+              "$ref": "#/$defs/component"
+            }
+          }
+        }
+      ]
+    },
+    "structuredPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "segment_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elapsed": {
+          "enum": [
+            "ended",
+            "ongoing",
+            "future",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "value_scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "row_indices": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "quality": {
+          "enum": [
+            "defined",
+            "undefined",
+            "invalid"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/components"
+            }
+          ]
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "const": "defined"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "required": [
+        "start",
+        "end",
+        "segment_index",
+        "elapsed",
+        "coverage",
+        "value_scope",
+        "row_indices",
+        "quality",
+        "value",
+        "reasons",
+        "unit"
+      ]
+    },
+    "structuredSeries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "const": "structured_series"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/structuredPoint"
+          }
         }
       }
     }

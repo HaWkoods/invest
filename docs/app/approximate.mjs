@@ -24,4 +24,4 @@ function dispersion(values,kind){
  const s=values.reduce((a,x)=>a+(x-m)**2,0);
  return approximate(Math.sqrt(kind==="std"?s/values.length:s),kind==="std"?"binary64_population_std":"binary64_realized_volatility");
 }
-export {approximate,logRatio,dispersion};
+export {approximate,logRatio,dispersion,rationalNumber};
