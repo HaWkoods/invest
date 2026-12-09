@@ -1,0 +1,2390 @@
+{
+  "version": "0.1",
+  "date": "2026-12-10",
+  "status": "design_draft",
+  "predicate_contracts": {
+    "valid_input": {
+      "axis": "data",
+      "criterion": "観測・派生Schemaおよび意味検査に合格",
+      "evidence": "原本参照・検査結果",
+      "missing": "不正はfail、検査未実施はunknown"
+    },
+    "context": {
+      "axis": "data",
+      "criterion": "銘柄・市場・単位・調整・時間幅・対象時点・情報源が一致する",
+      "evidence": "観測ID、結果ID、設定、時刻",
+      "missing": "矛盾fail、未確認unknown。異なる観測の結合は明示契約が必要"
+    },
+    "scope": {
+      "axis": "data",
+      "criterion": "要求された観測範囲・情報時点・鮮度が確認される",
+      "evidence": "coverage、value_scope、available_at、analysis_as_of",
+      "missing": "探索記述のみobserved_rowsを許容。モデル推定は原則完全範囲と時点管理を要求"
+    },
+    "defined": {
+      "axis": "data",
+      "criterion": "必須入力・特徴量の指定点/成分が定義済み",
+      "evidence": "品質、期間、結果ID",
+      "missing": "欠測・未実装・未確定点はunknown。過去値で置換しない"
+    },
+    "contiguous": {
+      "axis": "data",
+      "criterion": "同一連続区間内に必要な数の終了等幅足が揃う",
+      "evidence": "各点のstart/end/segment/elapsed",
+      "missing": "不足はunknown、欠測の飛越禁止"
+    },
+    "parameters": {
+      "axis": "data",
+      "criterion": "パラメータが明示され定義域内",
+      "evidence": "版付き設定・事前固定値",
+      "missing": "定義域外fail、未指定unknown"
+    },
+    "positive": {
+      "axis": "data",
+      "criterion": "指定した分母・尺度が厳密に正",
+      "evidence": "有理数又は誤差境界付き比較",
+      "missing": "ゼロ/負fail、比較不能unknown"
+    },
+    "precision": {
+      "axis": "data",
+      "criterion": "比較対象の数値順序を保証できる",
+      "evidence": "厳密値または保証された区間",
+      "missing": "境界と重なる近似はunknown"
+    },
+    "normal_book": {
+      "axis": "data",
+      "criterion": "同時点・非交差・連続取引の価格水準板と最良両側",
+      "evidence": "板観測、フラグ、鮮度",
+      "missing": "ロック/交差はfail、不明はunknown"
+    },
+    "depth": {
+      "axis": "data",
+      "criterion": "指定深度の両側価格水準が存在し数量確認済み",
+      "evidence": "水準と集計方式",
+      "missing": "不足unknown、OVER/UNDERで補わない"
+    },
+    "history": {
+      "axis": "data",
+      "criterion": "要求履歴・順序・同期・完全性を確認",
+      "evidence": "観測IDと時刻範囲、順序根拠",
+      "missing": "単一画像は履歴の証拠でない"
+    },
+    "sample": {
+      "axis": "data",
+      "criterion": "手法ごとに事前規定された標本条件を満たす",
+      "evidence": "標本数、実効標本、設定",
+      "missing": "固定の万能最小標本数を置かない"
+    },
+    "design": {
+      "axis": "data",
+      "criterion": "推定対象・損失・分割・評価時点・設定を事前指定",
+      "evidence": "実験計画・訓練/検証区間",
+      "missing": "未制定unknown"
+    },
+    "fit": {
+      "axis": "model",
+      "criterion": "指定推定法が収束し識別可能でパラメータが許容域内",
+      "evidence": "推定器版、推定値、不確実性、収束診断",
+      "missing": "不識別・未推定unknown、域外fail"
+    },
+    "diagnostics": {
+      "axis": "model",
+      "criterion": "事前指定したモデル診断の判定基準を満たす",
+      "evidence": "検定統計量、帰無仮説、標本、基準",
+      "missing": "非棄却は真の証明でない。未検査unknown"
+    },
+    "calibrated": {
+      "axis": "model",
+      "criterion": "指定予測対象・時間尺度に対応する校正手順を完了",
+      "evidence": "モデル版、校正資料、範囲",
+      "missing": "性能の外部検証とは別"
+    },
+    "execution": {
+      "axis": "data",
+      "criterion": "費用・注文・数量・制度・約定制約が明示",
+      "evidence": "費用モデル・制度版・仮定",
+      "missing": "未指定unknown、個人情報は端末内"
+    },
+    "evaluation": {
+      "axis": "validation",
+      "criterion": "独立した時系列評価で事前規定した基準を確認",
+      "evidence": "評価期間・損失・不確実性・比較対象",
+      "missing": "未評価unknown。適用状態とは独立"
+    },
+    "prereq": {
+      "axis": "data",
+      "criterion": "必要な理論結果・手続・出典を同一条件で利用可能",
+      "evidence": "理論結果ID・版・根拠",
+      "missing": "未実装unknown"
+    }
+  },
+  "specifications": [
+    {
+      "knowledge_id": "T-0038",
+      "variant": "range_vwap_comparison",
+      "formula": "W=Σ(p_i q_i)/Σq_i; d=P−W; ρ=P/W−1",
+      "inputs": [
+        "指定期間内の同一約定観測",
+        "比較価格P（時刻・由来を明示）"
+      ],
+      "parameters": [
+        "開始・終了・境界規則",
+        "比較価格の選択"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "指定期間VWAPと比較価格"
+        },
+        {
+          "predicate": "positive",
+          "subject": "Σq_i, W"
+        },
+        {
+          "predicate": "precision",
+          "subject": "PとWの比較"
+        }
+      ],
+      "consequence": "ρの符号はPとWの大小に一致する。正数量なら min p_i≤W≤max p_i。",
+      "outputs": [
+        {
+          "name": "vwap",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "difference",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "relative_difference",
+          "unit": "1",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "Wより下でも価格が下落し続ける経路は存在する。",
+      "method": "期間VWAPはquote-summary相当の新規派生契約が必要。足別trade.vwapを累積値に流用しない。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "trade.vwap",
+        "bar.ohlcv"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "未収録約定を含む市場VWAP、将来の回帰を意味しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0039",
+      "variant": "moving_average_description",
+      "formula": "S_n(t)=ΣC_{t-j}/n; E_t=α C_t+(1−α)E_{t−1}; α=2/(n+1)",
+      "inputs": [
+        "確定終値列",
+        "指定窓のSMA/EMA"
+      ],
+      "parameters": [
+        "窓n、初期化、交差を調べる二窓n<m"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "指定窓の移動平均と比較終値"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "n足、交差では両系列の連続2点"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "整数n≥1、二窓n<m"
+        },
+        {
+          "predicate": "precision",
+          "subject": "差と符号の比較"
+        }
+      ],
+      "consequence": "S_n(t)−S_n(t−1)=(C_t−C_{t−n})/n。交差は差の符号の変化として記述する。",
+      "outputs": [
+        {
+          "name": "deviation",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "slope",
+          "unit": "price/bar",
+          "kind": "scalar"
+        },
+        {
+          "name": "crossing",
+          "unit": "1",
+          "kind": "category"
+        }
+      ],
+      "counterexample": "上向き平均の直後に終値が急落することは可能。",
+      "method": "同時に異なる窓を扱う一般的パラメータ束縛は未実装。交差はD_prev≤0<D_now等を事前定義。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "ma.sma",
+        "ma.ema",
+        "ma.deviation"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {
+        "crossing": [
+          "two distinct bound windows and previous/current aligned points"
+        ],
+        "slope": [
+          "previous and current SMA defined"
+        ]
+      },
+      "limit": "トレンドの持続・収益性は別仮説。異なる窓を一般に束縛する機構が必要。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0040",
+      "variant": "wilder_rsi",
+      "formula": "G=Wilder(max(ΔC,0)); L=Wilder(max(−ΔC,0)); RSI=100G/(G+L)",
+      "inputs": [
+        "RSIの指定点"
+      ],
+      "parameters": [
+        "n≥1、0≤lower<upper≤100"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "RSI指定点"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "初期n差分とその後の連続系列"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "窓と閾値"
+        },
+        {
+          "predicate": "positive",
+          "subject": "G+L"
+        },
+        {
+          "predicate": "precision",
+          "subject": "閾値比較"
+        }
+      ],
+      "consequence": "0≤RSI≤100。G>Lなら50を超える。閾値との関係は記述的分類。",
+      "outputs": [
+        {
+          "name": "rsi",
+          "unit": "percent",
+          "kind": "scalar"
+        },
+        {
+          "name": "zone",
+          "unit": "1",
+          "kind": "category"
+        }
+      ],
+      "counterexample": "上昇が継続するとRSI=100のままでも反転しない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "oscillator.rsi"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "70/30を反転確率や固定売買指示にしない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0041",
+      "variant": "macd_components",
+      "formula": "M=EMA_fast−EMA_slow; S=EMA_signal(M); H=M−S",
+      "inputs": [
+        "MACDの各成分"
+      ],
+      "parameters": [
+        "1≤fast<slow、signal≥1"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "要求成分ごとの指定点"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "各EMAの初期化と連続2点（交差）"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "三窓"
+        },
+        {
+          "predicate": "precision",
+          "subject": "差の符号"
+        }
+      ],
+      "consequence": "Hの符号はMとSの大小を示す。交差は符号条件で記述する。",
+      "outputs": [
+        {
+          "name": "macd",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "signal",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "histogram",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "crossing",
+          "unit": "1",
+          "kind": "category"
+        }
+      ],
+      "counterexample": "H>0でも価格の将来増加は従わない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "oscillator.macd"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {
+        "signal": [
+          "signal defined"
+        ],
+        "histogram": [
+          "macd and signal defined"
+        ],
+        "crossing": [
+          "consecutive defined paired components"
+        ]
+      },
+      "limit": "未定義成分・過去値を現在値として利用しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0042",
+      "variant": "bollinger_position",
+      "formula": "μ=mean(C); σ²=mean((C−μ)²); U,L=μ±kσ; z=(C−μ)/σ",
+      "inputs": [
+        "同一窓終値・SMA・バンド"
+      ],
+      "parameters": [
+        "n≥2、k≥0"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "終値・中心・上下限"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "n足"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "窓と倍率"
+        },
+        {
+          "predicate": "precision",
+          "subject": "バンド境界比較"
+        },
+        {
+          "predicate": "positive",
+          "subject": "σ（zを求める場合のみ）"
+        }
+      ],
+      "consequence": "σ>0なら C>U ⇔ z>k。σ=0ではz未定義。",
+      "outputs": [
+        {
+          "name": "position",
+          "unit": "1",
+          "kind": "category"
+        },
+        {
+          "name": "z_score",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "band_width",
+          "unit": "price",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "k=2のバンドは将来価格の95%予測区間ではない。",
+      "method": "位置判定とzを別出力条件にする。σの厳密二乗値からの比較、または誤差上界が必要。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "band.bollinger",
+        "ma.sma"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {
+        "z_score": [
+          "σ>0"
+        ]
+      },
+      "limit": "正規性・独立性を仮定せず95%区間と呼ばない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0043",
+      "variant": "prior_channel",
+      "formula": "U_t=max H_{t−n:t−1}; L_t=min L_{t−n:t−1}; compare(C_t,U_t,L_t)",
+      "inputs": [
+        "過去チャネル・現在足終値"
+      ],
+      "parameters": [
+        "n≥1、比較価格種別"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "直前チャネルと比較価格"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "直前n足と比較足"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "窓と厳密/非厳密不等号"
+        },
+        {
+          "predicate": "precision",
+          "subject": "価格比較"
+        }
+      ],
+      "consequence": "C_t>U_tなら直前n足の最高値を上回った事実が成立。",
+      "outputs": [
+        {
+          "name": "channel_position",
+          "unit": "1",
+          "kind": "category"
+        },
+        {
+          "name": "distance",
+          "unit": "price",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "上抜け直後の下落は排除されない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.channel",
+        "bar.ohlcv"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "ブレイク後の利益は未検証。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0044",
+      "variant": "relative_activity",
+      "formula": "R_t=V_t / mean(V_{t−n:t−1}); N_t=対象行数",
+      "inputs": [
+        "数量系列・約定行数"
+      ],
+      "parameters": [
+        "n≥1、基準窓・比較閾値"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "現在数量・基準数量"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "n+1足"
+        },
+        {
+          "predicate": "positive",
+          "subject": "基準平均"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "比較規則"
+        },
+        {
+          "predicate": "precision",
+          "subject": "閾値比較"
+        }
+      ],
+      "consequence": "R_t>1は直前窓平均より大きい数量を表す。",
+      "outputs": [
+        {
+          "name": "relative_volume",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "row_count",
+          "unit": "row",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "寄付の通常の出来高増加を異常需給と断定できない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "volume.relative",
+        "trade.count"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "異なる時間帯の季節性、欠測を混同しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0045",
+      "variant": "volume_measure",
+      "formula": "μ(B)=Σ q_i 1[p_i∈B]/Σq_i",
+      "inputs": [
+        "期間内価格・数量",
+        "互いに素な価格帯分割"
+      ],
+      "parameters": [
+        "境界・最終区間の包含規則"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "全対象行の価格・数量"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "価格帯分割"
+        },
+        {
+          "predicate": "positive",
+          "subject": "総数量"
+        }
+      ],
+      "consequence": "分割が全価格を覆えばμ(B_j)≥0かつΣμ(B_j)=1。最大帯が複数なら集合で返す。",
+      "outputs": [
+        {
+          "name": "volume_profile",
+          "unit": "1",
+          "kind": "distribution"
+        },
+        {
+          "name": "modal_bins",
+          "unit": "price",
+          "kind": "set"
+        }
+      ],
+      "counterexample": "高出来高帯は将来の支持線になるとは限らない。",
+      "method": "trade.volume_profileの実装待ち。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "trade.volume_profile"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "支持抵抗や反転を自動的に保証しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0011",
+      "variant": "realized_variability",
+      "formula": "r_t=log(C_t/C_{t−1}); RV=√Σr²; ATR=Wilder(TR)",
+      "inputs": [
+        "終値・高安・変動性特徴量"
+      ],
+      "parameters": [
+        "窓、幅、年率化なし、Wilder初期化"
+      ],
+      "conditions": [
+        {
+          "predicate": "defined",
+          "subject": "選択した変動性指標"
+        },
+        {
+          "predicate": "contiguous",
+          "subject": "指標の必要窓"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "比較窓と単位"
+        }
+      ],
+      "consequence": "RV≥0、ATR≥0。符号を反転したリターン列のRVは同じ。",
+      "outputs": [
+        {
+          "name": "realized_volatility",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "atr",
+          "unit": "price",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "上昇と下落が同じ二次変動を持ち得る。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.3",
+      "priority": "P1",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "volatility.realized",
+        "volatility.return_std",
+        "volatility.atr"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "推定された未来分散と区別。高頻度ノイズに注意。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0047",
+      "variant": "pattern_hypothesis",
+      "formula": "Z_t=g(C_{≤t};θ); compare law(R_{t+h}|Z_t=z) with baseline",
+      "inputs": [
+        "確定OHLCV列",
+        "独立評価標本"
+      ],
+      "parameters": [
+        "パターン関数、h、比較基準"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "パターン窓"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "因果的抽出関数g"
+        },
+        {
+          "predicate": "design",
+          "subject": "事前固定の仮説・分割"
+        },
+        {
+          "predicate": "sample",
+          "subject": "パターンごとの有効標本"
+        }
+      ],
+      "consequence": "gが過去データのみを使えばそのパターンは時点tの情報で測定可能。将来の分布差は検証課題。",
+      "outputs": [
+        {
+          "name": "pattern",
+          "unit": "1",
+          "kind": "category"
+        },
+        {
+          "name": "test_plan",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "未来の極値で認識した形状は時点tで利用不能。",
+      "method": "Lo等を調査起点とし、個別パターン・推定器は3.3で定義。",
+      "definition_version": "0.1",
+      "claim_kind": "hypothesis",
+      "stage": "3.3",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "bar.ohlcv"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "目視の後付け、探索バイアス、利益の保証を禁止。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0008",
+      "variant": "random_walk_null",
+      "formula": "X_t=X_{t−1}+μ+ε_t; E[ε_t|F_{t−1}]=0",
+      "inputs": [
+        "等間隔価格/対数価格",
+        "差分・自己相関"
+      ],
+      "parameters": [
+        "ドリフト、帰無仮説、ラグ、検定基準"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "連続等間隔系列"
+        },
+        {
+          "predicate": "sample",
+          "subject": "検定標本"
+        },
+        {
+          "predicate": "design",
+          "subject": "帰無・対立・検定設計"
+        },
+        {
+          "predicate": "diagnostics",
+          "subject": "選択した増分診断"
+        }
+      ],
+      "consequence": "可積分性の下でE[X_{t+h}|F_t]=X_t+hμ。独立同分布・有限分散をさらに置くなら増分分散はh倍。",
+      "outputs": [
+        {
+          "name": "null_diagnostic",
+          "unit": "1",
+          "kind": "report"
+        },
+        {
+          "name": "conditional_mean",
+          "unit": "price or log_price",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "自己相関ゼロでも非線形依存があり得る。",
+      "method": "帰無仮説検定を適合認定としない。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.4",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.return.log",
+        "series.autocorrelation"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "非棄却は成立の証明ではない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0009",
+      "variant": "ou_mean_reversion",
+      "formula": "dX=κ(μ−X)dt+σdW; X_{j+1}=a+φX_j+ε_j; φ=e^(−κΔ)",
+      "inputs": [
+        "明示した価格/残差系列"
+      ],
+      "parameters": [
+        "Δ、モデル仕様、診断基準"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "等間隔系列"
+        },
+        {
+          "predicate": "sample",
+          "subject": "推定標本"
+        },
+        {
+          "predicate": "design",
+          "subject": "系列選択・推定法"
+        },
+        {
+          "predicate": "fit",
+          "subject": "0<φ<1、κ>0、σ>0"
+        },
+        {
+          "predicate": "diagnostics",
+          "subject": "残差・定常性診断"
+        }
+      ],
+      "consequence": "κ=−log(φ)/Δ、μ=a/(1−φ)、半減期=log(2)/κ。条件付き平均はμ+(X_t−μ)e^(−κh)。",
+      "outputs": [
+        {
+          "name": "reversion_rate",
+          "unit": "1/time",
+          "kind": "scalar"
+        },
+        {
+          "name": "half_life",
+          "unit": "time",
+          "kind": "scalar"
+        },
+        {
+          "name": "conditional_mean",
+          "unit": "series_unit",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "φ≤0のAR(1)を実数OUの等間隔標本と同一視できない。",
+      "method": "OUの厳密遷移による推定と不確実性。0<φ<1でも推定誤差を別記。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.5",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "bar.ohlcv",
+        "series.autocorrelation"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "乖離率やRSIのみから平均回帰を認定しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0010",
+      "variant": "momentum_hypothesis",
+      "formula": "m_t=C_t/C_{t−n}−1; R_{t,h}=C_{t+h}/C_t−1; E[R|m] を評価",
+      "inputs": [
+        "過去モメンタム",
+        "将来h収益の評価標本"
+      ],
+      "parameters": [
+        "n,h、モデル・分割"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "過去窓と評価系列"
+        },
+        {
+          "predicate": "sample",
+          "subject": "有効標本"
+        },
+        {
+          "predicate": "design",
+          "subject": "重複リターン・費用・分割の扱い"
+        }
+      ],
+      "consequence": "m_tは過去収益率。将来収益との関連は経験的仮説。",
+      "outputs": [
+        {
+          "name": "momentum",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "predictive_test_plan",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "過去収益が正でも将来収益は負になり得る。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "hypothesis",
+      "stage": "3.4",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.momentum",
+        "series.linear_slope",
+        "series.autocorrelation"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "価格上昇自体を予測力と同一視しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0013",
+      "variant": "arma",
+      "formula": "φ(B)(r_t−μ)=θ(B)ε_t",
+      "inputs": [
+        "連続等間隔リターン"
+      ],
+      "parameters": [
+        "p,q、推定法、次数選択規則、h"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "等間隔系列"
+        },
+        {
+          "predicate": "sample",
+          "subject": "推定標本"
+        },
+        {
+          "predicate": "design",
+          "subject": "次数・推定・評価分割"
+        },
+        {
+          "predicate": "fit",
+          "subject": "AR/MA根は単位円外、識別可能"
+        },
+        {
+          "predicate": "diagnostics",
+          "subject": "残差診断"
+        }
+      ],
+      "consequence": "モデルが成立し革新の条件付き平均がゼロなら再帰から条件付き平均予測を計算できる。",
+      "outputs": [
+        {
+          "name": "parameters",
+          "unit": "mixed",
+          "kind": "report"
+        },
+        {
+          "name": "conditional_forecast",
+          "unit": "1",
+          "kind": "series"
+        }
+      ],
+      "counterexample": "AR根が単位円内なら定常ARの条件を満たさない。",
+      "method": "尤度・初期状態・予測区間は3.4で固定。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.4",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.return.log",
+        "series.autocorrelation"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "過学習、分布変化、欠測・区間切断。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0014",
+      "variant": "garch_11",
+      "formula": "r_t=μ_t+ε_t; ε_t=σ_t z_t; σ_t²=ω+αε_{t−1}²+βσ_{t−1}²",
+      "inputs": [
+        "リターン列・平均モデル"
+      ],
+      "parameters": [
+        "革新分布、初期分散、推定法、h"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "等間隔系列"
+        },
+        {
+          "predicate": "sample",
+          "subject": "推定標本"
+        },
+        {
+          "predicate": "design",
+          "subject": "尤度と分割"
+        },
+        {
+          "predicate": "fit",
+          "subject": "ω>0, α,β≥0, α+β<1"
+        },
+        {
+          "predicate": "diagnostics",
+          "subject": "標準化残差・分散診断"
+        }
+      ],
+      "consequence": "E[z²|F_prev]=1かつ二次定常なら無条件分散はω/(1−α−β)。予測分散はモデル内で再帰。",
+      "outputs": [
+        {
+          "name": "conditional_variance",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "variance_forecast",
+          "unit": "1",
+          "kind": "series"
+        }
+      ],
+      "counterexample": "α+β≥1ではこの有限無条件分散式は適用できない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.4",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.return.log",
+        "volatility.realized"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "方向予測ではない。短い日中標本で無理に推定しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0012",
+      "variant": "bayesian_update",
+      "formula": "π(θ|x)=L(x|θ)π(θ)/∫L(x|u)π(u)du",
+      "inputs": [
+        "観測列",
+        "事前分布・尤度"
+      ],
+      "parameters": [
+        "モデル、事前、推定器、予測対象"
+      ],
+      "conditions": [
+        {
+          "predicate": "parameters",
+          "subject": "事前分布と尤度"
+        },
+        {
+          "predicate": "positive",
+          "subject": "周辺尤度（有限かつ正）"
+        },
+        {
+          "predicate": "design",
+          "subject": "更新規則・分割"
+        },
+        {
+          "predicate": "fit",
+          "subject": "数値積分/MCMC等の診断"
+        },
+        {
+          "predicate": "calibrated",
+          "subject": "予測分布の校正手続"
+        }
+      ],
+      "consequence": "正規化した事後分布を得る。予測は事後分布による条件付き分布の積分。",
+      "outputs": [
+        {
+          "name": "posterior",
+          "unit": "1",
+          "kind": "distribution"
+        },
+        {
+          "name": "predictive_distribution",
+          "unit": "series_unit",
+          "kind": "distribution"
+        }
+      ],
+      "counterexample": "事前分布の変更で事後確率が大きく変わり得る。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.5",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.return.log"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "根拠のない事前確率・適合確率は出さない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0002",
+      "variant": "causal_change_detection",
+      "formula": "T=inf{t:S_t≥h}; S_t=max(0,S_{t−1}+g(x_t))",
+      "inputs": [
+        "連続観測系列"
+      ],
+      "parameters": [
+        "基準分布、g、閾値、初期状態"
+      ],
+      "conditions": [
+        {
+          "predicate": "contiguous",
+          "subject": "対象系列"
+        },
+        {
+          "predicate": "design",
+          "subject": "偽警報・遅れの基準"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "閾値・初期化"
+        },
+        {
+          "predicate": "calibrated",
+          "subject": "基準分布と閾値の校正"
+        }
+      ],
+      "consequence": "gが適合的ならTは停止時刻。警報は構造変化候補であって真の変化の証明でない。",
+      "outputs": [
+        {
+          "name": "alarm",
+          "unit": "1",
+          "kind": "category"
+        },
+        {
+          "name": "alarm_time",
+          "unit": "time",
+          "kind": "timestamp"
+        }
+      ],
+      "counterexample": "定常ノイズでも閾値に到達し得る。",
+      "method": "初期候補は片側CUSUM。HMM等は別variant。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.4",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.return.log",
+        "volatility.realized"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "事後平滑化状態を当時の判定として使わない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0046",
+      "variant": "intraday_baseline",
+      "formula": "B_s=mean_{d∈train} X_{d,s}; R_{d,s}=X_{d,s}/B_s",
+      "inputs": [
+        "複数日同一時間帯の活動量等"
+      ],
+      "parameters": [
+        "訓練日、時間帯、比較量"
+      ],
+      "conditions": [
+        {
+          "predicate": "history",
+          "subject": "検証済み取引日・同時刻・完全収録"
+        },
+        {
+          "predicate": "sample",
+          "subject": "各時間帯の訓練日"
+        },
+        {
+          "predicate": "design",
+          "subject": "訓練/評価日を分離"
+        },
+        {
+          "predicate": "positive",
+          "subject": "B_s"
+        }
+      ],
+      "consequence": "R=1は訓練日同時刻平均と等しい。",
+      "outputs": [
+        {
+          "name": "time_slot_baseline",
+          "unit": "series_unit",
+          "kind": "scalar"
+        },
+        {
+          "name": "relative_activity",
+          "unit": "1",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "終日平均を寄付の比較基準にすると季節性を誤認し得る。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.4",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "trade.count",
+        "volatility.realized",
+        "volume.relative"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "単一日の変化と日中季節性を区別。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0006",
+      "variant": "snapshot_spread",
+      "formula": "s=a−b; m=(a+b)/2; relative=s/m",
+      "inputs": [
+        "同時点最良売買気配"
+      ],
+      "parameters": [
+        "鮮度上限、対象市場"
+      ],
+      "conditions": [
+        {
+          "predicate": "normal_book",
+          "subject": "最良気配"
+        },
+        {
+          "predicate": "positive",
+          "subject": "m"
+        },
+        {
+          "predicate": "defined",
+          "subject": "spread/midpoint"
+        }
+      ],
+      "consequence": "正常板ではs>0。相対スプレッドは無次元。",
+      "outputs": [
+        {
+          "name": "spread",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "relative_spread",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "midpoint",
+          "unit": "price",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "表示スプレッドは大口成行の実現費用を表さない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.6",
+      "priority": "P1",
+      "required_observations": [
+        "order_book"
+      ],
+      "feature_candidates": [
+        "book.spread",
+        "book.relative_spread",
+        "book.midpoint"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "実現費用や流動性の全体を意味しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0015",
+      "variant": "snapshot_imbalance",
+      "formula": "I_k=(B_k−A_k)/(B_k+A_k); B_k=Σ bid qty; A_k=Σ ask qty",
+      "inputs": [
+        "同時点の価格水準板"
+      ],
+      "parameters": [
+        "深度k≥1"
+      ],
+      "conditions": [
+        {
+          "predicate": "normal_book",
+          "subject": "正常板"
+        },
+        {
+          "predicate": "depth",
+          "subject": "両側k水準"
+        },
+        {
+          "predicate": "positive",
+          "subject": "B_k+A_k"
+        },
+        {
+          "predicate": "defined",
+          "subject": "指定深度の板不均衡"
+        }
+      ],
+      "consequence": "非負数量なら−1≤I_k≤1。符号は表示数量差に一致。",
+      "outputs": [
+        {
+          "name": "imbalance",
+          "unit": "1",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "大量買い指値の直後の取消で偏りが消え得る。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "descriptive",
+      "stage": "3.6",
+      "priority": "P1",
+      "required_observations": [
+        "order_book"
+      ],
+      "feature_candidates": [
+        "book.imbalance",
+        "book.depth_imbalance"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
+      "output_guards": {},
+      "limit": "動的OFI・上昇確率ではない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0017",
+      "variant": "conditional_midpoint",
+      "formula": "m_w=(a q_b+b q_a)/(q_b+q_a); g_h(x)=E[M_{t+h}−M_t|X_t=x]",
+      "inputs": [
+        "正常板スナップショット列",
+        "将来仲値ラベル（学習のみ）"
+      ],
+      "parameters": [
+        "状態X、h、遷移モデル"
+      ],
+      "conditions": [
+        {
+          "predicate": "normal_book",
+          "subject": "学習と評価の板"
+        },
+        {
+          "predicate": "history",
+          "subject": "同期した板履歴・仲値遷移"
+        },
+        {
+          "predicate": "sample",
+          "subject": "状態別標本"
+        },
+        {
+          "predicate": "design",
+          "subject": "時点分割・予測対象"
+        },
+        {
+          "predicate": "fit",
+          "subject": "状態遷移または条件付き期待値推定"
+        },
+        {
+          "predicate": "calibrated",
+          "subject": "予測校正"
+        }
+      ],
+      "consequence": "m_w=m+(s/2)I_1は代数恒等式。g_hは条件付き期待値モデルであり、一般のStoikovマイクロプライスと同一視しない。",
+      "outputs": [
+        {
+          "name": "weighted_midpoint",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "conditional_midpoint_forecast",
+          "unit": "price",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "同一スナップショットから異なる遷移分布が両立する。",
+      "method": "初期は有限hの条件付き仲値モデル。Stoikov固有の極限・遷移構成は別variantで精読後に定義。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.6",
+      "priority": "P3",
+      "required_observations": [
+        "order_book"
+      ],
+      "feature_candidates": [
+        "book.weighted_midpoint"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "単一スナップショットでは一般モデルは判定不能。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0016",
+      "variant": "best_quote_ofi",
+      "formula": "e_n=1[b_n≥b_prev]q_b,n−1[b_n≤b_prev]q_b,prev−1[a_n≤a_prev]q_a,n+1[a_n≥a_prev]q_a,prev; OFI=Σe_n",
+      "inputs": [
+        "順序付き最良気配更新列"
+      ],
+      "parameters": [
+        "区間、順序、境界規則"
+      ],
+      "conditions": [
+        {
+          "predicate": "history",
+          "subject": "全対象更新・順序・時刻・欠測なし"
+        },
+        {
+          "predicate": "normal_book",
+          "subject": "対象更新の正常板条件"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "区間と更新規則"
+        },
+        {
+          "predicate": "defined",
+          "subject": "更新前後の価格数量"
+        }
+      ],
+      "consequence": "OFIは定義された更新列の和。Δmとの回帰は別モデル。",
+      "outputs": [
+        {
+          "name": "ofi",
+          "unit": "quantity",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "終点と始点が同じ板でも途中更新列によりOFIは異なり得る。",
+      "method": "Cont等の定義に対応する草案。全更新が必要。推定器・原典照合は3.6。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.6",
+      "priority": "P3",
+      "required_observations": [
+        "order_book"
+      ],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "静止板・約定CSVのみでは復元不能。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0007",
+      "variant": "impact_regression",
+      "formula": "Δm_j=α+β OFI_j+ε_j（初期候補）",
+      "inputs": [
+        "同期板履歴、OFI、仲値変化"
+      ],
+      "parameters": [
+        "区間、共変量、推定・評価規則"
+      ],
+      "conditions": [
+        {
+          "predicate": "history",
+          "subject": "同期更新列"
+        },
+        {
+          "predicate": "prereq",
+          "subject": "OFIの定義済み結果"
+        },
+        {
+          "predicate": "design",
+          "subject": "同時/先行関係と評価分割"
+        },
+        {
+          "predicate": "sample",
+          "subject": "標本"
+        },
+        {
+          "predicate": "fit",
+          "subject": "識別可能な回帰"
+        },
+        {
+          "predicate": "diagnostics",
+          "subject": "残差・頑健性"
+        }
+      ],
+      "consequence": "βは指定回帰の条件付き関連。因果的自己インパクトではない。",
+      "outputs": [
+        {
+          "name": "impact_coefficient",
+          "unit": "price/quantity",
+          "kind": "scalar"
+        },
+        {
+          "name": "uncertainty",
+          "unit": "mixed",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "共通情報ショックが注文と価格を同時に変化させる。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.6",
+      "priority": "P3",
+      "required_observations": [
+        "trades",
+        "order_book"
+      ],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "因果関係と相関の区別、自己インパクトを推測しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0031",
+      "variant": "fill_event_model",
+      "formula": "Y=1[対象指値が期限hまでに指定数量約定]; p(x)=P(Y=1|X=x)",
+      "inputs": [
+        "注文・取消・約定履歴、板・キュー",
+        "注文条件"
+      ],
+      "parameters": [
+        "h、数量、優先順位、打切り定義"
+      ],
+      "conditions": [
+        {
+          "predicate": "history",
+          "subject": "注文履歴・キュー・制度・打切り"
+        },
+        {
+          "predicate": "design",
+          "subject": "ラベル・分割・評価規則"
+        },
+        {
+          "predicate": "sample",
+          "subject": "有効標本"
+        },
+        {
+          "predicate": "fit",
+          "subject": "条件付き確率モデル"
+        },
+        {
+          "predicate": "calibrated",
+          "subject": "確率校正"
+        }
+      ],
+      "consequence": "モデルのpは定義した約定事象の条件付き確率。",
+      "outputs": [
+        {
+          "name": "fill_probability",
+          "unit": "1",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "同じ板数量でもキュー位置・取消により約定確率は異なる。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.6",
+      "priority": "P3",
+      "required_observations": [
+        "order_events",
+        "order_book"
+      ],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "板の数量だけから約定確率を計算しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0022",
+      "variant": "first_passage",
+      "formula": "τ=inf{t≥0:X_t∉(l,u)}; P(τ≤h, X_τ≥u)",
+      "inputs": [
+        "校正済み状態過程・現在状態"
+      ],
+      "parameters": [
+        "l<u、h、境界、ジャンプ、離散監視"
+      ],
+      "conditions": [
+        {
+          "predicate": "prereq",
+          "subject": "状態過程と校正"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "初期点・境界・時間単位"
+        },
+        {
+          "predicate": "fit",
+          "subject": "モデルの存在条件"
+        },
+        {
+          "predicate": "calibrated",
+          "subject": "モデル対象の校正"
+        }
+      ],
+      "consequence": "適合的連続過程と通常のフィルトレーションなら開区間からの退出時刻は停止時刻。モデル内到達分布を求める。",
+      "outputs": [
+        {
+          "name": "first_passage_distribution",
+          "unit": "time",
+          "kind": "distribution"
+        },
+        {
+          "name": "upper_exit_probability",
+          "unit": "1",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "ジャンプで境界を越える場合と連続到達では決済価格が異なる。",
+      "method": "解析解はモデル別に導出。数値解の収束・モンテカルロ誤差は3.5。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "3.5",
+      "priority": "P3",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "price.return.log"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "現実の利確/損切り成功率とは異なる。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0023",
+      "variant": "finite_horizon_stopping",
+      "formula": "V_N=g_N; V_t=max(g_t,E[V_{t+1}|F_t])",
+      "inputs": [
+        "離散有限期間状態過程・報酬"
+      ],
+      "parameters": [
+        "N、報酬、費用、停止制約"
+      ],
+      "conditions": [
+        {
+          "predicate": "prereq",
+          "subject": "校正モデル"
+        },
+        {
+          "predicate": "execution",
+          "subject": "費用・停止可能性"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "可積分報酬・有限期限"
+        }
+      ],
+      "consequence": "可積分性の下でSnell包絡の後退再帰がモデル内最適停止価値を与える。",
+      "outputs": [
+        {
+          "name": "stopping_value",
+          "unit": "currency",
+          "kind": "scalar"
+        },
+        {
+          "name": "policy",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "モデル外の価格・執行不能では最適性が保証されない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "4",
+      "priority": "P3",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "モデル誤差と執行不能を別扱い。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0001",
+      "variant": "round_trip_profit",
+      "formula": "G=q(u−s)−c; R=G/(qs)",
+      "inputs": [
+        "売買価格、数量、往復費用"
+      ],
+      "parameters": [
+        "現物一往復、費用範囲"
+      ],
+      "conditions": [
+        {
+          "predicate": "parameters",
+          "subject": "q>0,s>0,u≥0,c≥0"
+        },
+        {
+          "predicate": "execution",
+          "subject": "価格・数量・費用が実績か仮定か明示"
+        },
+        {
+          "predicate": "positive",
+          "subject": "qs"
+        }
+      ],
+      "consequence": "式によって条件付き純利益と購入代金基準収益率を計算。",
+      "outputs": [
+        {
+          "name": "net_profit",
+          "unit": "currency",
+          "kind": "scalar"
+        },
+        {
+          "name": "return",
+          "unit": "1",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "未約定の希望価格は実現利益ではない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "mathematical",
+      "stage": "4",
+      "priority": "P3",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "未実行取引の実現損益と混同しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0002",
+      "variant": "binary_expectation",
+      "formula": "E[G]=pa−(1−p)b−c; p*=(b+c)/(a+b)",
+      "inputs": [
+        "二値損益モデルのa,b,c",
+        "pは根拠がある場合のみ"
+      ],
+      "parameters": [
+        "a,b>0,c≥0,0≤p≤1"
+      ],
+      "conditions": [
+        {
+          "predicate": "parameters",
+          "subject": "二値損益と費用"
+        },
+        {
+          "predicate": "positive",
+          "subject": "a+b"
+        }
+      ],
+      "consequence": "E[G]>0 ⇔ p>p*。p未入力でもp*のみ計算可能。",
+      "outputs": [
+        {
+          "name": "break_even_probability",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "expected_profit",
+          "unit": "currency",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "p*は実際の勝率ではない。p未推定なら期待利益未定義。",
+      "method": "期待利益の追加条件pは別出力ゲート。",
+      "definition_version": "0.1",
+      "claim_kind": "mathematical",
+      "stage": "5",
+      "priority": "P3",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {
+        "expected_profit": [
+          "p∈[0,1] with documented estimate or explicit hypothetical assumption"
+        ]
+      },
+      "limit": "勝率の捏造禁止。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0030",
+      "variant": "execution_cost",
+      "formula": "C=fees+q(P_exec−P_ref) for buy; sell uses q(P_ref−P_exec)",
+      "inputs": [
+        "価格基準、約定価格または明示モデル、数量、費用"
+      ],
+      "parameters": [
+        "売買側、参照時刻、費用範囲"
+      ],
+      "conditions": [
+        {
+          "predicate": "execution",
+          "subject": "注文・価格・数量・費用"
+        },
+        {
+          "predicate": "parameters",
+          "subject": "参照価格と売買側"
+        },
+        {
+          "predicate": "defined",
+          "subject": "必要入力"
+        }
+      ],
+      "consequence": "参照基準に対する符号付き執行コスト。モデル値と実績を分離。",
+      "outputs": [
+        {
+          "name": "execution_cost",
+          "unit": "currency",
+          "kind": "scalar"
+        }
+      ],
+      "counterexample": "価格改善なら符号付きスリッページが負になることもある。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "model",
+      "stage": "5",
+      "priority": "P3",
+      "required_observations": [
+        "order_book"
+      ],
+      "feature_candidates": [
+        "book.spread"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "スプレッドだけを往復費用と断定しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0001",
+      "variant": "ou_applicability",
+      "formula": "status=aggregate(required_data_checks, model_diagnostics)",
+      "inputs": [
+        "T-0009の推定・診断結果"
+      ],
+      "parameters": [
+        "検定と判定基準、適用対象"
+      ],
+      "conditions": [
+        {
+          "predicate": "prereq",
+          "subject": "平均回帰モデル推定"
+        },
+        {
+          "predicate": "design",
+          "subject": "事前診断基準"
+        },
+        {
+          "predicate": "diagnostics",
+          "subject": "モデル仮定の検査"
+        }
+      ],
+      "consequence": "三値判定を返し、非棄却を真と認定しない。",
+      "outputs": [
+        {
+          "name": "applicability",
+          "unit": "1",
+          "kind": "category"
+        }
+      ],
+      "counterexample": "RSIや平均乖離だけでは定常性の証拠にならない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "applicability",
+      "stage": "3.2",
+      "priority": "P2",
+      "required_observations": [
+        "trades"
+      ],
+      "feature_candidates": [
+        "series.autocorrelation"
+      ],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "非棄却と適合、予測力は別。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0003",
+      "variant": "comparable_loss",
+      "formula": "L_j=mean_t ℓ(y_t,ŷ_j,t)",
+      "inputs": [
+        "同じ予測対象の評価ラベル・予測"
+      ],
+      "parameters": [
+        "損失関数、期間、比較基準"
+      ],
+      "conditions": [
+        {
+          "predicate": "design",
+          "subject": "共通評価期間・損失"
+        },
+        {
+          "predicate": "history",
+          "subject": "ラベル・予測時点の一致"
+        },
+        {
+          "predicate": "sample",
+          "subject": "有効評価標本"
+        },
+        {
+          "predicate": "evaluation",
+          "subject": "独立評価の基準"
+        }
+      ],
+      "consequence": "同じ対象・時点・損失で比較可能な標本損失を計算。",
+      "outputs": [
+        {
+          "name": "loss",
+          "unit": "loss_unit",
+          "kind": "scalar"
+        },
+        {
+          "name": "comparison",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "方向分類精度と価格MSEの大小を直接比較できない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "applicability",
+      "stage": "3.7",
+      "priority": "P2",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "異なる予測対象のスコアを無断合成しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0004",
+      "variant": "abstention_contract",
+      "formula": "decision=hold if required gate≠pass",
+      "inputs": [
+        "各理論判定・欠測・制約"
+      ],
+      "parameters": [
+        "必須条件集合、停止規則"
+      ],
+      "conditions": [
+        {
+          "predicate": "parameters",
+          "subject": "保留規則"
+        },
+        {
+          "predicate": "prereq",
+          "subject": "理論判定結果"
+        }
+      ],
+      "consequence": "必要条件が不明または否定なら当該帰結の生成を保留。",
+      "outputs": [
+        {
+          "name": "hold_reason",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "欠測を0や中立スコアとすると誤った適用が可能。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "applicability",
+      "stage": "3.7",
+      "priority": "P2",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "戦略の実際の見送り条件は第4段階。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0034",
+      "variant": "time_ordered_evaluation",
+      "formula": "train_end≤validation_start≤validation_end≤test_start; purge overlapping label horizons",
+      "inputs": [
+        "時点付き特徴量・ラベル・費用"
+      ],
+      "parameters": [
+        "分割、評価指標、約定モデル"
+      ],
+      "conditions": [
+        {
+          "predicate": "history",
+          "subject": "情報時点とラベル期間"
+        },
+        {
+          "predicate": "design",
+          "subject": "時系列分割・重複ラベル除去"
+        },
+        {
+          "predicate": "execution",
+          "subject": "費用・執行条件"
+        }
+      ],
+      "consequence": "学習・調整・未使用評価を分離する検証設計。",
+      "outputs": [
+        {
+          "name": "evaluation_plan",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "ランダム分割で将来ラベルが学習に混ざることがある。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "method",
+      "stage": "6",
+      "priority": "P3",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "先読みを禁止。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0035",
+      "variant": "information_audit",
+      "formula": "∀ input i used at t: available_at_i≤t; universe U_t known at t",
+      "inputs": [
+        "利用可能時刻・銘柄集合履歴"
+      ],
+      "parameters": [
+        "意思決定時刻・ユニバース規則"
+      ],
+      "conditions": [
+        {
+          "predicate": "history",
+          "subject": "利用可能時刻と銘柄集合"
+        },
+        {
+          "predicate": "design",
+          "subject": "情報時点監査規則"
+        }
+      ],
+      "consequence": "監査した条件に対する違反・不明を列挙。",
+      "outputs": [
+        {
+          "name": "audit",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "後日取得CSVの市場時刻だけでは過去の利用可能性を証明できない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "method",
+      "stage": "6",
+      "priority": "P3",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "取得後資料を過去の意思決定情報にしない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0036",
+      "variant": "multiple_testing",
+      "formula": "P(∪_{i=1}^m false rejection_i)≤Σ α_i",
+      "inputs": [
+        "事前定義された仮説族、検定・探索履歴"
+      ],
+      "parameters": [
+        "m、全体有意水準、依存対応"
+      ],
+      "conditions": [
+        {
+          "predicate": "design",
+          "subject": "仮説族・補正法・分割"
+        },
+        {
+          "predicate": "sample",
+          "subject": "有効標本"
+        },
+        {
+          "predicate": "history",
+          "subject": "探索履歴と評価時点"
+        }
+      ],
+      "consequence": "各検定が水準α/mならBonferroniでFWER≤α（依存を問わない）。",
+      "outputs": [
+        {
+          "name": "adjusted_test_report",
+          "unit": "1",
+          "kind": "report"
+        }
+      ],
+      "counterexample": "探索後の最良ルールのみ検定しても全探索の誤検出を制御できない。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "definition_version": "0.1",
+      "claim_kind": "method",
+      "stage": "6",
+      "priority": "P3",
+      "required_observations": [],
+      "feature_candidates": [],
+      "common_predicates": [
+        "valid_input",
+        "context",
+        "scope",
+        "parameters"
+      ],
+      "scope_policy": "verified_context_required",
+      "output_guards": {},
+      "limit": "最良成績のみを根拠にしない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    }
+  ]
+}

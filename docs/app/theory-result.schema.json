@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "theory_result_version",
+    "result_id",
+    "knowledge_id",
+    "variant",
+    "definition_version",
+    "implementation_version",
+    "input_packet_ref",
+    "instrument_id",
+    "dataset_kind",
+    "mode",
+    "analysis_as_of",
+    "settings",
+    "source_observation_ids",
+    "feature_result_ids",
+    "checks",
+    "data_status",
+    "model_status",
+    "applicability",
+    "predictive_validation",
+    "strategy_validation",
+    "conclusions",
+    "limitations"
+  ],
+  "properties": {
+    "theory_result_version": {
+      "const": "0.1"
+    },
+    "result_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "knowledge_id": {
+      "type": "string",
+      "pattern": "^[TA]-[0-9]{4}$"
+    },
+    "variant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "definition_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "implementation_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_packet_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "instrument_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dataset_kind": {
+      "enum": [
+        "observed",
+        "synthetic",
+        "mixed"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "exploratory",
+        "point_in_time"
+      ]
+    },
+    "analysis_as_of": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "settings": {
+      "type": "object"
+    },
+    "source_observation_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "feature_result_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "predicate",
+          "subject",
+          "axis",
+          "state",
+          "evidence_refs",
+          "reason"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "predicate": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "axis": {
+            "enum": [
+              "data",
+              "model",
+              "validation"
+            ]
+          },
+          "state": {
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "data_status": {
+      "enum": [
+        "pass",
+        "fail",
+        "unknown"
+      ]
+    },
+    "model_status": {
+      "enum": [
+        "pass",
+        "fail",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "applicability": {
+      "enum": [
+        "candidate",
+        "not_applicable",
+        "undetermined"
+      ]
+    },
+    "predictive_validation": {
+      "enum": [
+        "not_evaluated",
+        "passed",
+        "failed",
+        "inconclusive",
+        "not_applicable"
+      ]
+    },
+    "strategy_validation": {
+      "enum": [
+        "not_evaluated",
+        "passed",
+        "failed",
+        "inconclusive",
+        "not_applicable"
+      ]
+    },
+    "conclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "output_id",
+          "claim_kind",
+          "quality",
+          "value",
+          "unit",
+          "scope",
+          "evidence_refs",
+          "reason"
+        ],
+        "properties": {
+          "output_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim_kind": {
+            "enum": [
+              "descriptive",
+              "conditional_model",
+              "mathematical",
+              "hypothesis",
+              "method",
+              "applicability"
+            ]
+          },
+          "quality": {
+            "enum": [
+              "defined",
+              "undefined",
+              "invalid"
+            ]
+          },
+          "value": {},
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "observed_rows",
+              "covered_market_interval",
+              "snapshot",
+              "conditional_model",
+              "hypothetical",
+              "other"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "quality": {
+                  "const": "defined"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "applicability": {
+            "const": "candidate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "const": "pass"
+          },
+          "model_status": {
+            "enum": [
+              "pass",
+              "not_applicable"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "applicability": {
+            "enum": [
+              "not_applicable",
+              "undetermined"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "conclusions": {
+            "items": {
+              "properties": {
+                "quality": {
+                  "enum": [
+                    "undefined",
+                    "invalid"
+                  ]
+                },
+                "value": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
