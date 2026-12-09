@@ -1,3 +1,4 @@
+import {rational,rationalValue} from "./arithmetic.mjs";
 function epochSecond(v){
  if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(v))return null;
  const n=Date.parse(v);if(!Number.isFinite(n)||n%1000!==0)return null;
@@ -19,13 +20,7 @@ function formatDecimal(n,s){
  const a=n.toString().padStart(s+1,"0");return (a.slice(0,-s)+"."+a.slice(-s)).replace(/0+$/,"").replace(/\.$/,"");
 }
 
-function gcd(a,b){while(b!==0n){const t=a%b;a=b;b=t}return a}
-
-function ratio(n,d,places=12){
- if(d<=0n)return null;
- const g=gcd(n,d),f=10n**BigInt(places);
- return {decimal:formatDecimal((n*f*2n+d)/(2n*d),places),numerator:(n/g).toString(),denominator:(d/g).toString(),rounding:"half_up",decimal_places:places};
-}
+function ratio(n,d,places=12){return d<=0n?null:rationalValue(rational(n,d),places)}
 
 function field(v,reasons=[]){return {value:v,quality:v===null?"undefined":"defined",reasons:[...new Set(reasons)]}}
 
@@ -158,6 +153,6 @@ function aggregateTicks(packet,config){
  const boundary_events=[...boundary.values()].filter(x=>x.rows.length).map(x=>({time:iso(x.time),classification:"unclassified",observed_row_count:x.rows.length,row_indices:x.rows.map(r=>r.i),...summarizeRows(x.rows,"observed_rows",unknownTime),value_scope:"observed_rows",reasons:["BOUNDARY_UNCLASSIFIED"]}));
  const accounted=bars.reduce((a,x)=>a+x.observed_row_count,0)+boundary_events.reduce((a,x)=>a+x.observed_row_count,0)+unassigned.length;
  if(accounted!==d.trades.length)return fail("INTERNAL_ERROR","row accounting failed");
- return {derived_version:"0.1",feature_id:"bar.ohlcv",definition_version:"0.1",implementation_version:"0.1.0",quality:"defined",dataset_kind:packet.dataset_kind,instrument_id:o.instrument_id,source_observation_ids:[o.id],source_ids:[...o.source_ids],input_packet_ref,available_at:o.available_at,analysis_as_of,parameters:{mode,interval_seconds,time_precision,time_basis,sequence_policy:"unordered_within_second",boundary_policy:"unclassified_endpoint",segments:ss.map(s=>({...s,start:iso(s.start),end:iso(s.end)})),coverage_ranges:rr.map(r=>({...r,start:iso(r.start),end:iso(r.end)}))},units:{price:ins.currency+"/"+ins.quantity_unit,volume:ins.quantity_unit,turnover:ins.currency,trade_count:"trade"},reasons:[...new Set(globalReasons)],source_row_count:d.trades.length,accounted_row_count:accounted,bars,boundary_events,unassigned_rows:unassigned};
+ return {derived_version:"0.1",feature_id:"bar.ohlcv",definition_version:"0.1",implementation_version:"0.1.1",quality:"defined",dataset_kind:packet.dataset_kind,instrument_id:o.instrument_id,source_observation_ids:[o.id],source_ids:[...o.source_ids],input_packet_ref,available_at:o.available_at,analysis_as_of,parameters:{mode,interval_seconds,time_precision,time_basis,sequence_policy:"unordered_within_second",boundary_policy:"unclassified_endpoint",segments:ss.map(s=>({...s,start:iso(s.start),end:iso(s.end)})),coverage_ranges:rr.map(r=>({...r,start:iso(r.start),end:iso(r.end)}))},units:{price:ins.currency+"/"+ins.quantity_unit,volume:ins.quantity_unit,turnover:ins.currency,trade_count:"trade"},reasons:[...new Set(globalReasons)],source_row_count:d.trades.length,accounted_row_count:accounted,bars,boundary_events,unassigned_rows:unassigned};
 }
 export {aggregateTicks};

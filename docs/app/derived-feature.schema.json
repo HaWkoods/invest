@@ -1,0 +1,797 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Derived feature result v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "derived_version": {
+      "const": "0.1"
+    },
+    "result_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "feature_id": {
+      "enum": [
+        "bar.ohlcv",
+        "trade.count",
+        "trade.turnover",
+        "trade.vwap",
+        "trade.rate",
+        "trade.volume_profile",
+        "trade.interarrival",
+        "price.return.simple",
+        "price.return.log",
+        "price.momentum",
+        "volatility.realized",
+        "volatility.return_std",
+        "price.true_range",
+        "volatility.atr",
+        "ma.sma",
+        "ma.ema",
+        "ma.deviation",
+        "band.bollinger",
+        "oscillator.rsi",
+        "oscillator.macd",
+        "volume.relative",
+        "price.channel",
+        "book.spread",
+        "book.midpoint",
+        "book.relative_spread",
+        "book.imbalance",
+        "book.depth_imbalance",
+        "book.weighted_midpoint",
+        "series.autocorrelation",
+        "series.linear_slope"
+      ]
+    },
+    "definition_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "implementation_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "instrument_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_packet_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_kind": {
+      "enum": [
+        "observed",
+        "synthetic",
+        "mixed"
+      ]
+    },
+    "source_observation_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "dependency_result_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "period_start": {
+      "$ref": "#/$defs/time"
+    },
+    "period_end": {
+      "$ref": "#/$defs/time"
+    },
+    "analysis_as_of": {
+      "$ref": "#/$defs/time"
+    },
+    "available_at": {
+      "$ref": "#/$defs/time"
+    },
+    "quality": {
+      "enum": [
+        "defined",
+        "undefined",
+        "invalid"
+      ]
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/rational"
+        },
+        {
+          "$ref": "#/$defs/scalarSeries"
+        },
+        {
+          "$ref": "#/$defs/barSeries"
+        }
+      ]
+    },
+    "unit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "value_scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "reasons": {
+      "$ref": "#/$defs/reasons"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "quality": {
+            "const": "defined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "not": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "value": {
+            "type": "null"
+          },
+          "reasons": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "scope": {
+      "enum": [
+        "observed_rows",
+        "covered_market_interval",
+        "snapshot",
+        "other"
+      ]
+    },
+    "coverage": {
+      "enum": [
+        "full",
+        "partial",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$"
+      }
+    },
+    "rational": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decimal",
+        "numerator",
+        "denominator",
+        "rounding",
+        "decimal_places"
+      ],
+      "properties": {
+        "decimal": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+        },
+        "numerator": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)$"
+        },
+        "denominator": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "rounding": {
+          "const": "half_up"
+        },
+        "decimal_places": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "scalarSeries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "const": "scalar_series"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "segment_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elapsed": {
+          "enum": [
+            "ended",
+            "ongoing",
+            "future",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "value_scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "row_indices": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "quality": {
+          "enum": [
+            "defined",
+            "undefined",
+            "invalid"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/rational"
+            }
+          ]
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "const": "defined"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ],
+      "required": [
+        "start",
+        "end",
+        "segment_index",
+        "elapsed",
+        "coverage",
+        "value_scope",
+        "row_indices",
+        "quality",
+        "value",
+        "reasons",
+        "unit"
+      ]
+    },
+    "barSeries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "aggregation"
+      ],
+      "properties": {
+        "kind": {
+          "const": "bar_series"
+        },
+        "aggregation": {
+          "$ref": "#/$defs/aggregation"
+        }
+      }
+    },
+    "aggregation": {
+      "type": "object",
+      "properties": {
+        "derived_version": {
+          "const": "0.1"
+        },
+        "feature_id": {
+          "const": "bar.ohlcv"
+        },
+        "definition_version": {
+          "type": "string"
+        },
+        "implementation_version": {
+          "type": "string"
+        },
+        "quality": {
+          "const": "defined"
+        },
+        "dataset_kind": {
+          "enum": [
+            "observed",
+            "synthetic"
+          ]
+        },
+        "instrument_id": {
+          "type": "string"
+        },
+        "source_observation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "input_packet_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "available_at": {
+          "$ref": "#/$defs/time"
+        },
+        "analysis_as_of": {
+          "$ref": "#/$defs/time"
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "units": {
+          "type": "object"
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        },
+        "source_row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accounted_row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bar"
+          }
+        },
+        "boundary_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundary"
+          }
+        },
+        "unassigned_rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "row_index",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "row_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "derived_version",
+        "feature_id",
+        "definition_version",
+        "implementation_version",
+        "quality",
+        "dataset_kind",
+        "instrument_id",
+        "source_observation_ids",
+        "source_ids",
+        "input_packet_ref",
+        "available_at",
+        "analysis_as_of",
+        "parameters",
+        "units",
+        "reasons",
+        "source_row_count",
+        "accounted_row_count",
+        "bars",
+        "boundary_events",
+        "unassigned_rows"
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "quality",
+        "reasons"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+            },
+            {
+              "$ref": "#/$defs/rational"
+            }
+          ]
+        },
+        "quality": {
+          "enum": [
+            "defined",
+            "undefined",
+            "invalid"
+          ]
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "const": "defined"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "open": {
+          "$ref": "#/$defs/field"
+        },
+        "high": {
+          "$ref": "#/$defs/field"
+        },
+        "low": {
+          "$ref": "#/$defs/field"
+        },
+        "close": {
+          "$ref": "#/$defs/field"
+        },
+        "volume": {
+          "$ref": "#/$defs/field"
+        },
+        "turnover": {
+          "$ref": "#/$defs/field"
+        },
+        "trade_count": {
+          "$ref": "#/$defs/field"
+        },
+        "vwap": {
+          "$ref": "#/$defs/field"
+        }
+      },
+      "required": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "turnover",
+        "trade_count",
+        "vwap"
+      ]
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "open_candidates": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "close_candidates": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "open_candidates",
+        "close_candidates"
+      ]
+    },
+    "bar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "segment_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elapsed": {
+          "enum": [
+            "ended",
+            "ongoing",
+            "future",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "value_scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "observed_row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "row_indices": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "market_trade_presence": {
+          "enum": [
+            "nonempty",
+            "empty",
+            "unknown"
+          ]
+        },
+        "fields": {
+          "$ref": "#/$defs/fields"
+        },
+        "diagnostics": {
+          "$ref": "#/$defs/diagnostics"
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "segment_index",
+        "elapsed",
+        "coverage",
+        "value_scope",
+        "observed_row_count",
+        "row_indices",
+        "market_trade_presence",
+        "fields",
+        "diagnostics",
+        "reasons"
+      ]
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "classification": {
+          "const": "unclassified"
+        },
+        "observed_row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "row_indices": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "fields": {
+          "$ref": "#/$defs/fields"
+        },
+        "diagnostics": {
+          "$ref": "#/$defs/diagnostics"
+        },
+        "value_scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "reasons": {
+          "$ref": "#/$defs/reasons"
+        }
+      },
+      "required": [
+        "time",
+        "classification",
+        "observed_row_count",
+        "row_indices",
+        "fields",
+        "diagnostics",
+        "value_scope",
+        "reasons"
+      ]
+    }
+  },
+  "required": [
+    "derived_version",
+    "result_id",
+    "feature_id",
+    "definition_version",
+    "implementation_version",
+    "instrument_id",
+    "input_packet_ref",
+    "dataset_kind",
+    "source_observation_ids",
+    "source_ids",
+    "dependency_result_ids",
+    "parameters",
+    "period_start",
+    "period_end",
+    "analysis_as_of",
+    "available_at",
+    "quality",
+    "value",
+    "unit",
+    "value_scope",
+    "coverage",
+    "reasons",
+    "assumptions"
+  ]
+}

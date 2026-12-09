@@ -1,0 +1,74 @@
+import {registry} from "./feature-registry.mjs";
+import {validate} from "./validator.mjs";
+import {aggregateTicks} from "./tick-aggregation.mjs";
+import {rationalValue,parseDecimal} from "./arithmetic.mjs";
+// Dependencies are feature definitions, not evidence that a model predicts prices.
+function planFeatures(reg,requests){
+ if(!Array.isArray(reg)||!Array.isArray(requests)||!requests.length)throw Error("INVALID_REQUEST");
+ const map=new Map();
+ for(const n of reg){
+  if(!n||typeof n.id!=="string"||map.has(n.id)||!Array.isArray(n.dependencies)||new Set(n.dependencies).size!==n.dependencies.length)throw Error("INVALID_REGISTRY");
+  map.set(n.id,n);
+ }
+ const marks=new Map(),order=[];
+ function visit(id){
+  if(!map.has(id))throw Error("UNKNOWN_FEATURE:"+id);
+  if(marks.get(id)===1)throw Error("DEPENDENCY_CYCLE:"+id);
+  if(marks.get(id)===2)return;
+  marks.set(id,1);
+  for(const d of map.get(id).dependencies)visit(d);
+  marks.set(id,2);order.push(id);
+ }
+ // Validate the entire registry, including unrequested nodes.
+ for(const id of map.keys())visit(id);
+ marks.clear();order.length=0;
+ for(const id of requests)visit(id);
+ return order;
+}
+function copy(v){return JSON.parse(JSON.stringify(v))}
+function projectSeries(aggregate,key,unit){
+ return {kind:"scalar_series",points:aggregate.bars.map(b=>{
+  const f=b.fields[key];
+  return {start:b.start,end:b.end,segment_index:b.segment_index,elapsed:b.elapsed,coverage:b.coverage,value_scope:b.value_scope,row_indices:[...b.row_indices],quality:f.quality,value:f.value===null?null:typeof f.value==="string"?rationalValue(parseDecimal(f.value)):copy(f.value),reasons:[...new Set([...b.reasons,...f.reasons])],unit};
+ })};
+}
+function runFeatures(packet,observationSchema,settings,requests){
+ // Validate observations at the actual entry point, not just at the UI.
+ const v=validate(packet,observationSchema);
+ if(!v.ok)return {ok:false,errors:v.errors,warnings:v.warnings,results:[]};
+ if(!settings||typeof settings.input_packet_ref!=="string"||!settings.input_packet_ref.trim())return {ok:false,errors:[{message:"INPUT_PACKET_REF_REQUIRED"}],warnings:v.warnings,results:[]};
+ if(!Array.isArray(requests)||!requests.length)return {ok:false,errors:[{message:"INVALID_REQUEST"}],warnings:v.warnings,results:[]};
+ let order;
+ try{order=planFeatures(registry,requests)}catch(e){return {ok:false,errors:[{message:e.message}],warnings:v.warnings,results:[]}}
+ const obs=packet.observations.find(x=>x.id===settings.observation_id&&x.kind==="trades");
+ // 2.2 runs one series context only. Parameterized dependency instances and board contexts are later.
+ if(!obs)return {ok:false,errors:[{message:"TRADES_OBSERVATION_REQUIRED"}],warnings:v.warnings,results:[]};
+ const aggregate=order.includes("bar.ohlcv")?aggregateTicks(packet,settings):null;
+ const ins=packet.instruments.find(x=>x.id===obs.instrument_id);
+ const records=new Map(),params=copy(settings);
+ params.mode=settings.mode??"exploratory";
+ params.analysis_as_of=settings.analysis_as_of===undefined?packet.analysis_as_of:settings.analysis_as_of;
+ const asOf=params.analysis_as_of;
+ const keys={"trade.count":"trade_count","trade.turnover":"turnover","trade.vwap":"vwap"};
+ for(const id of order){
+  const n=registry.find(x=>x.id===id);
+  const dependencies=n.dependencies.map(x=>records.get(x));
+  let value=null,quality="undefined",reasons=[],unit=null,scope="other",coverage="not_applicable";
+  if(n.status!=="implemented"){reasons.push("NOT_IMPLEMENTED")}
+  else if(id==="bar.ohlcv"){
+   if(aggregate?.quality!=="defined"){quality="invalid";reasons=[...(aggregate?.reasons||["MISSING_INPUT"])]}
+   else{quality="defined";value={kind:"bar_series",aggregation:copy(aggregate)};reasons=[...aggregate.reasons];scope="other";coverage="unknown"}
+  }else if(dependencies.some(d=>d.quality!=="defined")){
+   reasons=["DEPENDENCY_UNAVAILABLE",...dependencies.flatMap(d=>d.reasons)];
+  }else if(Object.hasOwn(keys,id)){
+   const a=dependencies[0].value.aggregation,k=keys[id];
+   unit=k==="trade_count"?"trade":k==="turnover"?ins.currency:ins.currency+"/"+ins.quantity_unit;
+   value=projectSeries(a,k,unit);quality="defined";scope="other";coverage="unknown";reasons=[...a.reasons];
+  }else reasons=["NOT_IMPLEMENTED"];
+  const record={derived_version:"0.1",result_id:"result:"+id,feature_id:id,definition_version:n.definition_version,implementation_version:n.status==="implemented"?"0.1.0":null,instrument_id:obs.instrument_id,input_packet_ref:settings.input_packet_ref,dataset_kind:packet.dataset_kind,source_observation_ids:[obs.id],source_ids:[...obs.source_ids],dependency_result_ids:dependencies.map(x=>x.result_id),parameters:copy(params),period_start:null,period_end:null,analysis_as_of:asOf,available_at:obs.available_at,quality,value,unit,value_scope:scope,coverage,reasons:[...new Set(reasons)],assumptions:["single_trades_observation","explicit_segments","unordered_within_second"],};
+  if(aggregate?.quality==="defined"&&n.status==="implemented"&&aggregate.bars.length){record.period_start=aggregate.bars[0].start;record.period_end=aggregate.bars.at(-1).end}
+  records.set(id,record);
+ }
+ return {ok:true,errors:[],warnings:v.warnings,results:[...records.values()]};
+}
+export {planFeatures,runFeatures};

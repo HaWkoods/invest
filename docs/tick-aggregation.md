@@ -1,5 +1,5 @@
-# ティック時間足生成 v0.1.0（工程2.1）
-2026-12-10。数学的仕様は [feature-formalization.md](feature-formalization.md) §3–6。観測スキーマv0.1の検査に合格したパケットを対象とする独立ES module `docs/app/tick-aggregation.mjs` を実装。観測を変更しない。正式な派生スキーマは2.2で制定する。
+# ティック時間足生成 v0.1.1（工程2.1–2.2）
+2026-12-10。数学的仕様は [feature-formalization.md](feature-formalization.md) §3–6。観測スキーマv0.1の検査に合格したパケットを対象とする独立ES module `docs/app/tick-aggregation.mjs` を実装。観測を変更しない。派生スキーマ初期版は工程2.2で制定。
 ## API
 `aggregateTicks(packet, settings)`。settingsは observation_id（単一trades観測）、interval_seconds（正整数、最大86400）、segments（start/end、basis:明示した区間の根拠、任意id）、time_precision:"second"、time_basis（原資料で確認した精度・秒の切捨て表示の根拠）、mode（exploratory既定 / point_in_time）、analysis_as_of（既定packet.analysis_as_of）、coverage_ranges（既定[]、start/end/basis、全件収録が別途確認された範囲）、input_packet_ref（任意の原本参照）。
 segmentsは明示指定のJST日付内非重複区間。実市場の取引カレンダーや取引所の時刻規則は未搭載。正確な取引時間や収録完全性は資料・設定で確認する。全件収録は元観測のcoverage=full と確認済み範囲の両方を要求し、未知時刻行がある場合は保留。通常のCSVではunknownとなり、観測行に対する値のみを出力する。
@@ -11,3 +11,6 @@ barsには空区間も含め、elapsed / coverage / observed_row_count / market_
 `node scripts/test-tick-aggregation.mjs`（Node 18以降）。同一関数と同一テストを開発時JS環境で実行して 33 件通過。保存されたNodeスクリプトの実環境実行、実データ統合、ブラウザ接続、実取引カレンダー、負荷試験は未確認。架空入力例: `examples/tick-aggregation.synthetic.json`。入力validatorは別途先に実行する。API直接呼出の設定検査は行うが汎用観測バリデータの代用ではない。
 ## 未対応
 分・小数秒精度、明示的な約定順序保証付きの順序復元、一般の半順序・境界横断の時刻範囲、複数観測の統合、実取引カレンダー、取引区間内オークション種別の識別、派生スキーマ、画面接続、永続保存。最大10万足/呼出。定義・実装・実証の状態は独立とする。
+
+
+工程2.2でVWAPを共通有理数算術へ移行。既存33ケースを開発時JS環境で再検査し通過。
