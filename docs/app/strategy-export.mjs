@@ -32,7 +32,7 @@ function elapsedSlots(points,tau){
  return points.filter(p=>p.elapsed==="ended"&&Number.isFinite(instant(p.end))&&instant(p.end)<=tau||p.elapsed==="ongoing"&&Number.isFinite(instant(p.start))&&instant(p.start)<=tau);
 }
 function feature(f,tau){
- const head=pick(f,["result_id","feature_id","definition_version","quality","unit","value_scope","analysis_as_of","source_observation_ids","source_ids","reasons"]);
+ const head=pick(f,["result_id","feature_id","definition_version","implementation_version","quality","unit","value_scope","analysis_as_of","period_start","period_end","available_at","source_observation_ids","source_ids","reasons"]);
  const points=f.value?.points;
  if(Array.isArray(points)){
   const ps=elapsedSlots(points,tau),last=ps.at(-1);
@@ -122,7 +122,7 @@ function createStrategyExport(packet,run){
  if(o.kind==="trades"){
   if(!selectedDay||!Number.isFinite(tau)||tau%1000!==0||s.time_precision!=="second")quote_reason="DAY_OR_WHOLE_SECOND_CUTOFF_UNAVAILABLE";
   else if(s.mode==="point_in_time"&&(!Number.isFinite(instant(o.available_at))||instant(o.available_at)>tau))quote_reason="TRADE_AVAILABILITY_UNCONFIRMED";
-  else try{const q=summarizeQuote(o,selectedDay,s.analysis_as_of);quote=compact(q);quote.retained_row_count=q.row_indices.length;quote_reason=null}catch{quote_reason="QUOTE_SUMMARY_UNAVAILABLE"}
+  else try{const q=summarizeQuote(o,selectedDay,s.analysis_as_of);quote=compact(q);quote.retained_row_count=q.row_indices.length;let first=Infinity,last=-Infinity;for(const i of q.row_indices){const t=instant(o.data.trades[i].trade_time);if(Number.isFinite(t)){first=Math.min(first,t);last=Math.max(last,t)}}quote.first_display_time=Number.isFinite(first)?new Date(first).toISOString():null;quote.last_display_time=Number.isFinite(last)?new Date(last).toISOString():null;quote_reason=null}catch{quote_reason="QUOTE_SUMMARY_UNAVAILABLE"}
  }
  const theory=theoryBlock(integration);
  if(integration?.ok)for(const rr of integration.runs)for(const r of rr.run.results)for(const id of r.source_observation_ids??[]){const ref=packet.observations.find(x=>x.id===id);if(ref)ref.source_ids.forEach(x=>chosenSources.add(x))}
@@ -132,8 +132,8 @@ function createStrategyExport(packet,run){
   market:{observed_day_quote:quote,quote_unavailable_reason:quote_reason,bar_context:af?{feature_result_id:af.result_id,quality:af.quality,reasons:af.reasons,eligible_slot_count:eligible.length,omitted_slot_count:Math.max(0,eligible.length-BAR_LIMIT),recent_slots:eligible.slice(-BAR_LIMIT).map(bar)}:null,supplementary_snapshots:supplementary,excluded_observations:excluded,synchronization:"not_established"},
   features:all.filter(f=>f.feature_id!=="bar.ohlcv").map(f=>feature(f,tau)),theory,
   warnings:{count:(run.warnings??[]).length,first:(run.warnings??[]).slice(0,20).map(w=>compact(pick(w,["path","message"])))},
-  projection:{bar_limit:BAR_LIMIT,indicator_slot_limit:POINT_LIMIT,board_level_limit:LEVEL_LIMIT,array_preview_limit:ARRAY_LIMIT,raw_trade_rows:false,source_labels_and_raw_notes:false,full_diagnostics_in_local_bundle:true},
-  limitations:["Analysis is at the declared historical cutoff, not a live quote. Observed rows are not certified market coverage.","Do not treat separate snapshots as synchronized; supplementary data has not been analyzed by the selected theory run. Inspect timestamps, age, notes and availability.","Unknown or future supplementary timestamps are excluded. Independent daily bars, other instruments and financial data are not included.","Exact fractions may be omitted; rounded decimal projections must not be used as exact threshold evidence. Missing results are not zero; recent slots do not backfill missing latest values.","Model applicability, predictive validation, and profitability are separate. Diagnostic estimates are not verified probabilities. Identity violations block use of theory conclusions.","No positions, order instructions, fees, risk budget, or execution constraints are inferred. Strategy hypotheses require user constraints and independent validation."]};
+  projection:{bar_limit:BAR_LIMIT,indicator_slot_limit:POINT_LIMIT,board_level_limit:LEVEL_LIMIT,array_preview_limit:ARRAY_LIMIT,raw_trade_rows:false,source_labels_and_raw_notes:false,full_diagnostics_in_local_bundle:true,detail_references_resolve_in_full_bundle:true},
+  limitations:["Analysis is at the declared historical cutoff, not a live quote. Observed rows are not certified market coverage.","Do not treat separate snapshots as synchronized; supplementary data has not been analyzed by the selected theory run. Inspect timestamps, age, notes and availability. If field notes were omitted, the snapshot is incomplete; do not infer certainty.","Unknown or future supplementary timestamps are excluded. Independent daily bars, other instruments and financial data are not included.","Exact fractions may be omitted; rounded decimal projections must not be used as exact threshold evidence. Missing results are not zero; recent slots do not backfill missing latest values.","Model applicability, predictive validation, and profitability are separate. Diagnostic estimates are not verified probabilities. Identity violations block use of theory conclusions.","No positions, order instructions, fees, risk budget, or execution constraints are inferred. Strategy hypotheses require user constraints and independent validation."]};
  const serialized=JSON.stringify(result);if(serialized.length>CHAR_LIMIT)throw Error("SHARE_SIZE_LIMIT_USE_FULL_BUNDLE");
  return result;
 }
