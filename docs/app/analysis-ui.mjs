@@ -143,12 +143,19 @@ function render(run){
   const shown=a.bars.slice(0,displayEnd(a.bars)),nonempty=shown.filter(b=>b.observed_row_count>0);
   metric(metrics,"約定のある足",nonempty.length+" / "+shown.length);
   metric(metrics,"始値・終値の未確定足",nonempty.filter(b=>b.fields.open.value===null||b.fields.close.value===null).length);
+ }
+ const chartDetails=$("analysis-chart-details");
+ chartDetails.hidden=!results.some(r=>r.feature_id==="bar.ohlcv");
+ chartDetails.open=false;
+ chartDetails.ontoggle=()=>{
+  if(!chartDetails.open||chartDetails.hidden||chart.children.length)return;
+  if(!a){chart.append(el("p","時間足を生成できませんでした。詳細で理由を確認できます。"));return}
   drawChart(chart,a,results);
   const find=id=>results.find(r=>r.result_id==="result:"+id);
   if(requested.has("oscillator.rsi"))drawIndicator(chart,find("oscillator.rsi"),[[null,"#a07bc6","RSI"]],"RSI");
   if(requested.has("oscillator.macd"))drawIndicator(chart,find("oscillator.macd"),[["macd","#608dc8","MACD"],["signal","#c58b38","Signal"],["histogram","#2d9b87","Histogram"]],"MACD");
   if(requested.has("volatility.atr"))drawIndicator(chart,find("volatility.atr"),[[null,"#608dc8","ATR"]],"ATR");
- }else if(results.some(r=>r.feature_id==="bar.ohlcv"))chart.append(el("p","時間足を生成できませんでした。詳細で理由を確認できます。"));
+ };
  for(const {r,s} of available){
   const card=el("div",undefined,"indicator-card"),label=r.feature_id==="trade.vwap"?"足別VWAP":labels[r.feature_id]??r.feature_id;
   card.append(el("div",label,"indicator-label"));
@@ -162,7 +169,7 @@ function render(run){
   if(s.scope==="observed_rows")card.append(el("span","収録行に基づく値","indicator-time"));
   cards.append(card);
  }
- if(!available.length)cards.append(el("p","選択した指標は算出できませんでした。価格・出来高のチャートと下の理由を確認してください。","muted"));
+ if(!available.length)cards.append(el("p","選択した指標は算出できませんでした。下の理由を確認してください。","muted"));
  const reasons=$("analysis-unavailable");reasons.replaceChildren();
  if(unavailable.length){
   reasons.append(el("p","算出できなかった指標："+unavailable.map(({r})=>labels[r.feature_id]??r.feature_id).join("、")));
@@ -213,7 +220,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
  $("analysis-archive-download").onclick=()=>archiveTask(async()=>{const entry=await archive("get");if(entry)save(JSON.stringify(entry.bundle,null,2)+"\n","invest-derived.json");else archiveState(null)});
  $("analysis-archive-delete").onclick=()=>{if(confirm("端末内の保存済み分析を削除しますか？"))return archiveTask(async()=>{await archive("delete");archiveState(null)})};
  function stop(){serial++;if(worker){worker.terminate();worker=null}$("analysis-run").disabled=!packet;$("analysis-cancel").disabled=true}
- function clearResult(){stop();last=null;$("analysis-result-details").open=false;$("analysis-result-details").ontoggle=null;$("analysis-results").replaceChildren();$("analysis-cards").replaceChildren();$("analysis-chart").replaceChildren();$("analysis-download").disabled=true;$("analysis-output").hidden=true;status("")}
+ function clearResult(){stop();last=null;$("analysis-result-details").open=false;$("analysis-result-details").ontoggle=null;$("analysis-results").replaceChildren();$("analysis-cards").replaceChildren();$("analysis-chart-details").ontoggle=null;$("analysis-chart-details").open=false;$("analysis-chart").replaceChildren();$("analysis-download").disabled=true;$("analysis-output").hidden=true;status("")}
  function reset(){packet=null;clearResult();$("analysis").hidden=true}
  function settingsFields(){const box=$("analysis-windows");for(const [key,label,v] of windows){const l=el("label",label),input=el("input");input.id="analysis-"+key;input.type=typeof v==="number"?"number":"text";input.value=String(v);if(typeof v==="number"){input.min="1";input.max="500";input.step="1"}l.append(input);box.append(l)}}
  settingsFields();
