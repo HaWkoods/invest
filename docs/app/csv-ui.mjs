@@ -2,9 +2,9 @@ import {parseCSV,detectCSV,decodeCSV,filenameCode,importCSV,combineCSV,mergePack
 import {summarizeQuote} from "./quote-summary.mjs";
 const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
 function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
- let packet=null;
+ let packet=null,staged=[],selectionVersion=0,busy=false;
  const status=s=>$("csv-state").textContent=s;
- function reset(){packet=null;$("quote-summary").hidden=true;$("quote-values").replaceChildren();$("quote-state").textContent=""}
+ function reset(){packet=null;$("csv-go-analysis").hidden=true;$("quote-summary").hidden=true;$("quote-values").replaceChildren();$("quote-state").textContent=""}
  function obs(){return packet?.observations.find(o=>o.id===$("quote-source").value)}
  function dates(){
   const o=obs(),days=new Set();
@@ -33,45 +33,76 @@ function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
   }catch(e){$("quote-state").textContent="集計保留: "+e.message}
  }
  function setPacket(p){
-  reset();packet=p;const os=p.observations.filter(x=>x.kind==="trades"&&Array.isArray(x.data.trades));if(!os.length)return;
+  reset();packet=p;$("csv-go-analysis").hidden=!p.observations.some(o=>["trades","order_book"].includes(o.kind));const os=p.observations.filter(x=>x.kind==="trades"&&Array.isArray(x.data.trades));if(!os.length)return;
   $("quote-source").replaceChildren();for(const o of os){const x=el("option",o.id+" / "+o.instrument_id);x.value=o.id;$("quote-source").append(x)}
   $("quote-summary").hidden=false;$("quote-cutoff").value="";dates();
  }
  $("quote-source").onchange=dates;$("quote-day").onchange=render;$("quote-cutoff").onchange=render;
+ function showFields(){
+  const csvs=staged.filter(x=>x.kind!=="json");
+  $("csv-code-label").hidden=!csvs.length;
+  $("csv-interval-label").hidden=!csvs.some(x=>x.kind==="intraday_bars");
+  $("csv-role-label").hidden=$("csv-interval-label").hidden;
+  $("csv-adjustment-label").hidden=!csvs.some(x=>x.kind!=="trades");
+ }
+ function clearSelection(){selectionVersion++;staged=[];$("csv-files").value="";$("csv-import").disabled=true;showFields();$("csv-selection").textContent="ファイルを選択してください。"}
+ function ready(){$("csv-files").disabled=false;clearSelection()}
+ $("csv-clear").onclick=()=>{if(!busy)clearSelection()};
  $("csv-files").onchange=async()=>{
-  const files=Array.from($("csv-files").files??[]);if(!files.length)return;
-  const raw=getRaw();$("csv-files").disabled=true;status("資料を検査中…");
+  const version=++selectionVersion,files=Array.from($("csv-files").files??[]);staged=[];$("csv-import").disabled=true;showFields();
+  $("csv-selection").textContent="ファイル形式を確認中…";status("");
   try{
-   const schema=getSchema();if(!schema)throw Error("Schemaの読込後に再試行してください");
+   if(!getSchema())throw Error("検査エンジンの読み込み後に再選択してください");
+   if(!files.length){clearSelection();return}
+   const next=[];
+   for(const f of files){
+    if(f.size>limit)throw Error("5MB超過: "+f.name);
+    if(/\.json$/i.test(f.name)){next.push({name:f.name,kind:"json",text:await f.text()});continue}
+    if(!/\.csv$/i.test(f.name))throw Error("未対応ファイル: "+f.name);
+    const {text,encoding}=decodeCSV(await f.arrayBuffer()),rows=parseCSV(text),{kind}=detectCSV(rows);
+    next.push({name:f.name,kind,text,encoding,hint:filenameCode(f.name),rowCount:rows.length-1});
+   }
+   if(version!==selectionVersion)return;
+   staged=next;showFields();
+   const hints=[...new Set(next.map(x=>x.hint).filter(Boolean))];
+   if(hints.length===1)$("csv-code").value=hints[0];
+   if(hints.length>1)$("csv-code").value="";
+   const names={trades:"ティック",daily_bars:"日足",intraday_bars:"分足",json:"補助JSON"};
+   $("csv-selection").textContent=next.map(x=>x.name+"："+names[x.kind]+(x.rowCount?" "+x.rowCount+"行":"")).join(" / ")+"。設定を確認して「取り込む」を押してください。";
+   $("csv-import").disabled=false;
+  }catch(e){if(version===selectionVersion){status("ファイル確認失敗: "+e.message);$("csv-selection").textContent="対応形式のファイルを選び直してください。"}}
+ };
+ $("csv-import").onclick=()=>{
+  if(busy||!staged.length)return;
+  const raw=getRaw(),schema=getSchema(),code=$("csv-code").value.trim().toUpperCase();
+  busy=true;$("csv-import").disabled=true;$("csv-files").disabled=true;status("取り込み中…");
+  try{
+   if(!schema)throw Error("検査エンジン未準備");
    let p=raw.trim()?JSON.parse(raw):null;
-   if(p&&!validate(p,schema).ok)throw Error("既存のJSONを先に検査してください");
-   const checks=[];const code=$("csv-code").value.trim().toUpperCase();
-   // Process JSON first so CSV imports can match an existing instrument ID and lot size.
-   for(const f of files.filter(x=>/\.json$/i.test(x.name))){
-    if(f.size>limit)throw Error("5MBを超える入力: "+f.name);
-    const q=JSON.parse(await f.text());if(!validate(q,schema).ok)throw Error("JSON検査失敗: "+f.name);
+   if(p&&!validate(p,schema).ok)throw Error("既存のJSONが不正です。詳細で訂正するか、読み込み済みデータを消去してください");
+   const checks=[];
+   for(const f of staged.filter(x=>x.kind==="json")){
+    const q=JSON.parse(f.text);if(!validate(q,schema).ok)throw Error("JSON検査失敗: "+f.name);
     p=mergePackets(p,q);checks.push(f.name+" (JSON)");
    }
-   for(const f of files.filter(x=>!/\.json$/i.test(x.name))){
-    if(!/\.csv$/i.test(f.name)||f.size>limit)throw Error("未対応ファイルまたは5MB超過: "+f.name);
-    const {text,encoding}=decodeCSV(await f.arrayBuffer());
-    const hint=filenameCode(f.name),chosen=code||hint;
-    if(!chosen)throw Error("銘柄コードを入力してください: "+f.name);
-    if(!code&&!confirm("ファイル名の銘柄 "+chosen+"（東証・円・株・JST）で取り込みますか？"))throw Error("取り込みを中止しました");
+   for(const f of staged.filter(x=>x.kind!=="json")){
+    const chosen=code||f.hint;if(!chosen)throw Error("銘柄コードを入力してください: "+f.name);
+    if(f.hint&&code&&f.hint!==code)throw Error("入力コードとファイル名が不一致: "+f.name);
     const candidates=(p?.instruments??[]).filter(i=>i.code===chosen&&i.venue==="XTKS"&&i.currency==="JPY"&&i.quantity_unit==="share");
     if(candidates.length>1)throw Error("銘柄IDが複数あります: "+chosen);
     let i=1;while(p?.sources.some(s=>s.id==="csv"+i)||p?.observations.some(o=>o.id==="csv"+i+".data"))i++;
-    const x=importCSV(text,{name:f.name,code:chosen,instrument:candidates[0],sourceId:"csv"+i,interval:Number($("csv-interval").value),timeRole:$("csv-role").value,adjustment:$("csv-adjustment").value,encoding});
+    const x=importCSV(f.text,{name:f.name,code:chosen,instrument:candidates[0],sourceId:"csv"+i,interval:Number($("csv-interval").value),timeRole:$("csv-role").value,adjustment:$("csv-adjustment").value,encoding:f.encoding});
     p=combineCSV(p,[x]);checks.push(f.name+" "+x.rowCount+"行 ("+x.kind+")");
    }
    const out=JSON.stringify(p),v=validate(p,schema);
-   if(out.length>limit)throw Error("統合後のJSONが5MB上限を超えました");
+   if(out.length>limit)throw Error("統合後の内部データが5MB上限を超えました");
    if(!v.ok)throw Error("統合検査失敗: "+v.errors.slice(0,3).map(x=>x.path+" "+x.message).join(" / "));
    if(getRaw()!==raw)throw Error("処理中に入力が変更されたため中止");
-   loadPacket(out);status("追加完了: "+checks.join(" / ")+"。観測ごとに保持し、重複約定は合算しません。");
-  }catch(e){status("追加中止（既存入力は維持）: "+e.message)}
-  finally{$("csv-files").disabled=false;$("csv-files").value=""}
+   if(loadPacket(out)!==true)throw Error("取り込み後の画面初期化または検査に失敗");
+   clearSelection();status("取り込み完了: "+checks.join(" / ")+"。JSONの入力は不要です。");
+  }catch(e){status("取り込み失敗: "+e.message)}
+  finally{busy=false;$("csv-files").disabled=false;$("csv-import").disabled=!staged.length}
  };
- return {reset,setPacket};
+ return {reset,setPacket,ready};
 }
 export {initCSVInput};

@@ -88,6 +88,14 @@ function render(run){
  for(const r of results.filter(r=>r.value?.points?.length)){const d=el("details");d.append(el("summary",(labels[r.feature_id]??r.feature_id)+" · "+r.result_id+"（末尾120点）"),table(["開始","値","範囲","理由"],visible(r.value.points).map(p=>[p.start,display(p.value),p.value_scope,p.reasons.join(", ")||"—"])));root.append(d)}
  $("analysis-output").hidden=false;
 }
+// The suggested cutoff is the end of the latest displayed second, not acquisition time.
+function csvAnalysisDefaults(packet,o){
+ if(packet.dataset_kind!=="observed"||o.kind!=="trades"||!o.source_ids.length||!o.source_ids.every(id=>packet.sources.some(s=>s.id===id&&s.kind==="csv")))return null;
+ const times=(o.data.trades??[]).map(r=>r.trade_time).filter(t=>typeof t==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(t)).map(Date.parse).filter(Number.isFinite);
+ if(!times.length)return null;
+ const latest=times.reduce((a,b)=>Math.max(a,b),-Infinity),day=new Date(latest+9*3600000).toISOString().slice(0,10);
+ return {asOf:new Date(latest+1000).toISOString().replace(".000Z","Z"),day,scope:"observed_rows"};
+}
 function initAnalysis({getSchema,loadPacket,hasInput,save}){
  let packet=null,worker=null,last=null,serial=0;
  const status=s=>$("analysis-status").textContent=s;
@@ -97,6 +105,10 @@ function initAnalysis({getSchema,loadPacket,hasInput,save}){
  function settingsFields(){const box=$("analysis-windows");for(const [key,label,v] of windows){const l=el("label",label),input=el("input");input.id="analysis-"+key;input.type=typeof v==="number"?"number":"text";input.value=String(v);if(typeof v==="number"){input.min="1";input.max="500";input.step="1"}l.append(input);box.append(l)}}
  settingsFields();
  function selectObs(){clearResult();const o=packet?.observations.find(x=>x.id===$("analysis-observation").value);if(!o){$("analysis-run").disabled=true;return}
+  const suggested=csvAnalysisDefaults(packet,o);
+  $("analysis-default-note").textContent=suggested?"CSVの最新約定秒から探索用の基準時刻を提案しています。収録行のみの分析です。取引区間・秒時刻の扱いを確認してください。":"日付と区間は原資料に照合してください。提案は取引カレンダーの検証結果ではありません。";
+  $("analysis-asof").value=packet.analysis_as_of??suggested?.asOf??"";
+  $("analysis-mode").value="exploratory";$("analysis-scope").value=suggested?.scope??"covered_market_interval";
   const book=o.kind==="order_book";$("analysis-trades").hidden=book;$("analysis-book").hidden=!book;$("analysis-kind").textContent=packet.dataset_kind+" / "+o.kind;
   const root=$("analysis-features");root.replaceChildren();for(const f of registry.filter(f=>f.status==="implemented"&&f.id.startsWith("book.")===book)){const l=el("label"),c=el("input");c.type="checkbox";c.value=f.id;c.checked=book||defaults.includes(f.id);l.append(c,document.createTextNode(" "+(labels[f.id]??f.id)));root.append(l)}
   $("analysis-confirm").checked=false;$("analysis-full").checked=false;$("analysis-full").disabled=o.data.coverage!=="full";
@@ -108,7 +120,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save}){
   }
   $("analysis-run").disabled=false;
  }
- function setPacket(p){reset();packet=p;const obs=p.observations.filter(x=>["trades","order_book"].includes(x.kind));$("analysis").hidden=false;$("analysis-observation").replaceChildren();for(const o of obs){const opt=el("option",o.id+" / "+o.kind+" / "+o.instrument_id);opt.value=o.id;$("analysis-observation").append(opt)}$("analysis-asof").value=p.analysis_as_of??"";$("analysis-mode").value="exploratory";$("analysis-scope").value="covered_market_interval";selectObs();if(!obs.length)status("約定・注文板の観測がありません。日足の独立分析は未対応です。")}
+ function setPacket(p){reset();packet=p;const obs=p.observations.filter(x=>["trades","order_book"].includes(x.kind)).sort((a,b)=>Number(b.kind==="trades")-Number(a.kind==="trades"));$("analysis").hidden=false;$("analysis-observation").replaceChildren();for(const o of obs){const opt=el("option",o.id+" / "+o.kind+" / "+o.instrument_id);opt.value=o.id;$("analysis-observation").append(opt)}$("analysis-asof").value=p.analysis_as_of??"";$("analysis-mode").value="exploratory";$("analysis-scope").value="covered_market_interval";selectObs();if(!obs.length)status("約定・注文板の観測がありません。日足の独立分析は未対応です。")}
  $("analysis-observation").onchange=selectObs;
  $("analysis").addEventListener("input",e=>{if(e.target.id!=="analysis-observation")clearResult()});
  $("analysis-cancel").onclick=()=>{clearResult();status("分析を中止しました。")};
@@ -139,4 +151,4 @@ function initAnalysis({getSchema,loadPacket,hasInput,save}){
  $("analysis-download").onclick=()=>{if(last)save(JSON.stringify({derived_bundle_version:"0.1",input_packet_ref:last.input_packet_ref,settings:last.settings,requests:last.requests,results:last.results},null,2)+"\n","invest-derived.json")};
  return {reset,setPacket,loadSample};
 }
-export {initAnalysis,parseSegments,display,numeric,displayEnd};
+export {initAnalysis,parseSegments,display,numeric,displayEnd,csvAnalysisDefaults};
