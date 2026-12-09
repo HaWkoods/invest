@@ -2,6 +2,8 @@
 
 2026-12-09。規約 v1.0 に基づく。静的 HTML/CSS/JavaScript、JSON 台帳、MathJax 3.2.2 CDN、GitHub Pages (main /docs) を採用。バックエンド・APIキー不要。CDNが利用できない場合は数式原文となる。
 
+2026-12-10 追記: 本書は既存学習サイトの仕様。現行の優先順位は分析アプリ先行（[制作規約 v1.1](production-rules.md)、[アプリ開発計画](app-roadmap.md)）。
+
 ## 正本と更新
 
 `docs/data/catalog.json` が目次・ID・状態・前提の正本。本文は `docs/data/notes/<ID>.json`。各ノートを note.html?id=<ID> で個別取得し、全本文を一括ロードしない。`schemas/` はデータ契約、`templates/` は執筆雛形。`scripts/validate.py` はスキーマ・ID・参照・循環・本文対応を検査する。追加時は台帳と本文を同じコミットで更新する。査読結果、出典、公開判定は今後記録様式を拡張する。draft は未査読プレビューとしてのみ表示する。公開済み状態とは区別する。

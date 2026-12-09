@@ -1,10 +1,11 @@
 # 投資理論
 
-学習サイトを先行する教育・研究プロジェクト。
+投資戦略分析アプリを先行する教育・研究プロジェクト。既存の学習サイトと共通知識基盤を維持する。
 
 - [制作規約](docs/production-rules.md)
 - [詳細目次・知識台帳](docs/data/catalog.json)
-- [開発仕様](docs/development.md)
+- [学習サイト開発仕様](docs/development.md)
+- [分析アプリ開発計画](docs/app-roadmap.md)
 
 ローカル閲覧: `python -m http.server 8000 --directory docs` → http://localhost:8000/ 。ファイルを直接開かずHTTP経由で閲覧する。
 
