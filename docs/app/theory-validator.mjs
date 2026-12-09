@@ -1,0 +1,43 @@
+import {validateDerived} from "./derived-validator.mjs";
+import {fromRationalValue} from "./arithmetic.mjs";
+import {and3,applicability} from "./theory-engine.mjs";
+function validateTheoryResult(r,schema,definitions,packet,featureResults,settings){
+ const shape=validateDerived(r,schema);if(!shape.ok)return shape;
+ const errors=[],err=(path,message)=>errors.push({path,message}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),uniq=a=>new Set(a).size===a.length;
+ const s=definitions.specifications.find(x=>x.knowledge_id===r.knowledge_id&&x.variant===r.variant);
+ if(!s||s.definition_version!==r.definition_version)return {ok:false,errors:[{path:"/knowledge_id",message:"UNKNOWN_DEFINITION"}]};
+ const obs=packet.observations.find(o=>o.id===settings.observation_id),fs=new Map(featureResults.map(f=>[f.result_id,f]));
+ if(!obs||r.result_id!=="theory:"+s.knowledge_id+":"+s.variant||r.input_packet_ref!==settings.input_packet_ref||r.instrument_id!==obs.instrument_id||r.dataset_kind!==packet.dataset_kind||r.mode!==(settings.mode??"exploratory")||r.analysis_as_of!==(settings.analysis_as_of===undefined?packet.analysis_as_of:settings.analysis_as_of)||!eq(r.source_observation_ids,[obs.id]))err("","CONTEXT_MISMATCH");
+ if(!uniq(r.feature_result_ids)||!uniq(featureResults.map(f=>f.result_id)))err("/feature_result_ids","DUPLICATE_FEATURE");
+ for(const k of r.feature_result_ids){const f=fs.get(k);if(!f||f.input_packet_ref!==r.input_packet_ref||f.instrument_id!==r.instrument_id||!eq(f.source_observation_ids,r.source_observation_ids)||f.analysis_as_of!==r.analysis_as_of||f.dataset_kind!==r.dataset_kind||!eq(f.parameters,r.settings.bound_feature_parameters?.[k]))err("/feature_result_ids","FEATURE_CONTEXT_MISMATCH")}
+ const validRef=k=>r.source_observation_ids.includes(k)||r.feature_result_ids.includes(k);
+ if(!uniq(r.checks.map(c=>c.check_id)))err("/checks","DUPLICATE_CHECK");
+ for(const c of r.checks){if(definitions.predicate_contracts[c.predicate]?.axis!==c.axis)err("/checks","PREDICATE_AXIS_MISMATCH");if(!uniq(c.evidence_refs)||c.evidence_refs.some(k=>!validRef(k)))err("/checks","UNRESOLVED_EVIDENCE")}
+ for(const p of new Set([...s.common_predicates,...s.conditions.map(c=>c.predicate)]))if(!r.checks.some(c=>c.predicate===p))err("/checks","MISSING_PREDICATE:"+p);
+ const data=and3(r.checks.filter(c=>c.axis==="data").map(c=>c.state)),ms=r.checks.filter(c=>c.axis==="model"),model=ms.length?and3(ms.map(c=>c.state)):s.claim_kind==="model"?"unknown":"not_applicable";
+ if(r.data_status!==data||r.model_status!==model||r.applicability!==applicability(data,model))err("/applicability","AGGREGATION_MISMATCH");
+ if(r.predictive_validation!==(s.claim_kind==="descriptive"?"not_applicable":"not_evaluated")||r.strategy_validation!=="not_evaluated")err("/predictive_validation","UNSUPPORTED_VALIDATION_CLAIM");
+ if(!uniq(r.conclusions.map(c=>c.output_id))||r.conclusions.length!==s.outputs.length)err("/conclusions","OUTPUT_SET_MISMATCH");
+ for(const c of r.conclusions){
+  const o=s.outputs.find(x=>x.name===c.output_id);if(!o){err("/conclusions","UNKNOWN_OUTPUT");continue}
+  if(c.claim_kind!==(s.claim_kind==="model"?"conditional_model":s.claim_kind))err("/conclusions","CLAIM_KIND_MISMATCH");
+  if(c.evidence_refs.some(k=>!validRef(k))||!uniq(c.evidence_refs))err("/conclusions","UNRESOLVED_EVIDENCE");
+  if(c.quality==="defined"){
+   if(r.applicability!=="candidate"||!c.evidence_refs.length||!c.unit)err("/conclusions","UNSUPPORTED_OUTPUT");
+   if(o.kind==="scalar"){try{fromRationalValue(c.value)}catch{err("/conclusions","INVALID_EXACT_VALUE")}}
+   else if(o.kind==="category"){if(typeof c.value!=="string"||!c.value)err("/conclusions","INVALID_CATEGORY")}
+   else err("/conclusions","UNSUPPORTED_OUTPUT_KIND");
+   const ins=packet.instruments.find(i=>i.id===r.instrument_id),price=ins?.currency+"/"+ins?.quantity_unit,unit=o.unit==="price"?price:o.unit==="price/bar"?price+"/bar":o.unit;
+   if(c.unit!==unit)err("/conclusions","UNIT_MISMATCH");
+   if(c.scope!==(obs?.kind==="order_book"?"snapshot":r.settings.series_scope))err("/conclusions","SCOPE_MISMATCH");
+  }else if(c.value!==null)err("/conclusions","UNDEFINED_NON_NULL");
+ }
+ if(r.applicability==="candidate"&&!r.conclusions.some(c=>c.quality==="defined"))err("/conclusions","EMPTY_CANDIDATE");
+ return {ok:!errors.length,errors};
+}
+function validateTheoryRun(run,schema,definitions,packet,settings){
+ if(!run.ok)return {ok:false,errors:run.errors};
+ const errors=run.results.flatMap(r=>validateTheoryResult(r,schema,definitions,packet,run.feature_results,settings).errors.map(e=>({...e,result_id:r.result_id})));
+ return {ok:!errors.length,errors};
+}
+export {validateTheoryResult,validateTheoryRun};
