@@ -2,6 +2,7 @@ import {runFeatures} from "./feature-engine.mjs";
 import {validateDerived} from "./derived-validator.mjs";
 import {runTheoryIntegration} from "./theory-integration.mjs";
 import {theoryRequests,theoryOptions} from "./theory-ui-helpers.mjs";
+import {createStrategyExport} from "./strategy-export.mjs?v=0390";
 async function analyzeMessage(data){
  try{
   const {packet,observationSchema,requests,theory}=data,settings={...data.settings};
@@ -26,7 +27,9 @@ async function analyzeMessage(data){
     theory_integration={...integration,plans,requirements,definitions_version:definitions.version};
    }catch(e){theory_integration={ok:false,errors:[{message:e.message}],runs:[],report:null}}
   }
-  return {ok:true,results:run.results,warnings:run.warnings,settings,requests,input_packet_ref:settings.input_packet_ref,theory_integration};
+  const result={ok:true,results:run.results,warnings:run.warnings,settings,requests,input_packet_ref:settings.input_packet_ref,theory_integration};
+  try{result.strategy_export=createStrategyExport(packet,result)}catch(e){result.strategy_export_error=e.message}
+  return result;
  }catch(e){return {ok:false,errors:[{message:e.message}]}}
 }
 if(typeof self!=="undefined")self.onmessage=async e=>self.postMessage(await analyzeMessage(e.data));

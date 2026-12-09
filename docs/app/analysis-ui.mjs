@@ -98,7 +98,7 @@ function summaryRecord(r){
  return {value,unit:latest?.unit??r.unit,latest,tail,stale,reasons,series:!!points,scope:latest?.value_scope??r.value_scope};
 }
 function resultBundle(run){
- return {derived_bundle_version:"0.1",input_packet_ref:run.input_packet_ref,settings:run.settings,requests:run.requests,results:run.results,warnings:run.warnings??[],theory_integration:run.theory_integration??null};
+ return {derived_bundle_version:"0.1",input_packet_ref:run.input_packet_ref,settings:run.settings,requests:run.requests,results:run.results,warnings:run.warnings??[],theory_integration:run.theory_integration??null,strategy_export:run.strategy_export??null,strategy_export_error:run.strategy_export_error??null};
 }
 // Latest result only; no source packet or account data uploaded. Transaction completion is required before claiming saved.
 function archiveOperation(mode,entry){
@@ -238,13 +238,14 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
  const status=s=>$("analysis-status").textContent=s;
  let archiveQueue=Promise.resolve();
  function archiveTask(fn){archiveQueue=archiveQueue.then(fn).catch(e=>{$("analysis-archive-state").textContent="端末内保存を利用できません。必要なら結果をファイル保存してください。";});return archiveQueue}
- function archiveState(entry){$("analysis-archive-download").disabled=!entry;$("analysis-archive-delete").disabled=!entry;$("analysis-archive-state").textContent=entry?"最新1件を端末内に保存済み（"+jst(entry.saved_at)+" JST）":"保存された分析はありません。"}
+ function archiveState(entry){$("analysis-archive-download").disabled=!entry;$("analysis-archive-delete").disabled=!entry;$("analysis-archive-share").disabled=!entry?.bundle?.strategy_export;$("analysis-archive-state").textContent=entry?"最新1件を端末内に保存済み（"+jst(entry.saved_at)+" JST）":"保存された分析はありません。"}
  archiveTask(async()=>archiveState(await archive("get")));
  function storeRun(run){const entry={saved_at:new Date().toISOString(),bundle:resultBundle(run)};archiveTask(async()=>{await archive("put",entry);archiveState(entry)})}
  $("analysis-archive-download").onclick=()=>archiveTask(async()=>{const entry=await archive("get");if(entry)save(JSON.stringify(entry.bundle,null,2)+"\n","invest-derived.json");else archiveState(null)});
+ $("analysis-archive-share").onclick=()=>archiveTask(async()=>{const entry=await archive("get");if(entry?.bundle?.strategy_export)save(JSON.stringify(entry.bundle.strategy_export)+"\n","invest-strategy-analysis.json");else archiveState(entry)});
  $("analysis-archive-delete").onclick=()=>{if(confirm("端末内の保存済み分析を削除しますか？"))return archiveTask(async()=>{await archive("delete");archiveState(null)})};
  function stop(){serial++;if(worker){worker.terminate();worker=null}$("analysis-run").disabled=!packet;$("analysis-cancel").disabled=true}
- function clearResult(){stop();last=null;$("analysis-result-details").open=false;$("analysis-result-details").ontoggle=null;$("analysis-results").replaceChildren();$("analysis-cards").replaceChildren();$("analysis-chart-details").ontoggle=null;$("analysis-chart-details").open=false;$("analysis-chart").replaceChildren();$("analysis-download").disabled=true;$("analysis-output").hidden=true;status("")}
+ function clearResult(){stop();last=null;$("analysis-result-details").open=false;$("analysis-result-details").ontoggle=null;$("analysis-results").replaceChildren();$("analysis-cards").replaceChildren();$("analysis-chart-details").ontoggle=null;$("analysis-chart-details").open=false;$("analysis-chart").replaceChildren();$("analysis-download").disabled=true;$("analysis-share").disabled=true;$("analysis-share-state").textContent="";$("analysis-output").hidden=true;status("")}
  function reset(){packet=null;clearResult();$("analysis").hidden=true}
  function settingsFields(){const box=$("analysis-windows");for(const [key,label,v] of windows){const l=el("label",label),input=el("input");input.id="analysis-"+key;input.type=typeof v==="number"?"number":"text";input.value=String(v);if(typeof v==="number"){input.min="1";input.max="500";input.step="1"}l.append(input);box.append(l)}}
  settingsFields();
@@ -305,12 +306,13 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
    }else{s.book_depth=Number($("analysis-depth").value);s.max_book_age_seconds=Number($("analysis-age").value)}
    const theory={enabled:$("analysis-theory-enabled").checked,options_text:$("analysis-theory-options").value};
    if(theory.enabled)theoryOptions(o.kind,theory.options_text);
-   const token=++serial;worker=new Worker(new URL("./analysis-worker.mjs?v=0380",import.meta.url),{type:"module"});$("analysis-run").disabled=true;$("analysis-cancel").disabled=false;status("計算中…（ブラウザ内）");
-   worker.onmessage=e=>{if(token!==serial)return;const run=e.data;stop();if(!run.ok){status("分析エラー: "+run.errors.map(x=>x.message??String(x)).join(" / "));return}last=run;storeRun(run);$("analysis-download").disabled=false;try{render(run,packet);status((run.theory_integration?.ok===false?"指標分析完了・理論分析はエラー。":"分析完了。")+(quick?"収録データに基づく探索分析です。":mode==="exploratory"?"探索分析です。":"時点整合性検査モードです。"))}catch(err){status("表示エラー: "+err.message)}};
+   const token=++serial;worker=new Worker(new URL("./analysis-worker.mjs?v=0390",import.meta.url),{type:"module"});$("analysis-run").disabled=true;$("analysis-cancel").disabled=false;status("計算中…（ブラウザ内）");
+   worker.onmessage=e=>{if(token!==serial)return;const run=e.data;stop();if(!run.ok){status("分析エラー: "+run.errors.map(x=>x.message??String(x)).join(" / "));return}last=run;storeRun(run);$("analysis-download").disabled=false;$("analysis-share").disabled=!run.strategy_export;$("analysis-share-state").textContent=run.strategy_export?"ChatGPT用JSONを出力できます。自動送信は行いません。":run.strategy_export_error?"共有用JSONの生成に失敗しました。詳細結果は保存できます。":"";try{render(run,packet);status((run.theory_integration?.ok===false?"指標分析完了・理論分析はエラー。":"分析完了。")+(quick?"収録データに基づく探索分析です。":mode==="exploratory"?"探索分析です。":"時点整合性検査モードです。"))}catch(err){status("表示エラー: "+err.message)}};
    worker.onerror=e=>{if(token!==serial)return;stop();status("計算処理エラー: "+e.message)};
    worker.postMessage({packet,observationSchema:getSchema(),settings:s,requests,theory});
   }catch(e){stop();status("分析設定エラー: "+e.message)}
  };
+ $("analysis-share").onclick=()=>{if(last?.strategy_export)save(JSON.stringify(last.strategy_export)+"\n","invest-strategy-analysis.json")};
  $("analysis-download").onclick=()=>{if(last)save(JSON.stringify(resultBundle(last),null,2)+"\n","invest-derived.json")};
  return {reset,setPacket,loadSample};
 }
