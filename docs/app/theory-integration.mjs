@@ -65,7 +65,7 @@ function identityChecks(run){
  if(vw)check("vwap_relative_difference_identity",[vw.result_id],()=>{const w=get(vw,"vwap"),d=get(vw,"difference"),r=get(vw,"relative_difference");return w&&d&&r?compare(R(r),div(R(d),R(w)))===0:null});
  return tests;
 }
-function priceComparison(run){
+function priceComparison(run,packet){
  const ar=result(run,"T-0013"),ou=result(run,"T-0009");
  const hold=reason=>({contract:"A-0003",state:"unknown",reason,loss:null,comparison:null,predictive_validation:"not_evaluated"});
  if(!ar||!ou)return hold("BOTH_MODEL_RESULTS_REQUIRED");
@@ -76,6 +76,7 @@ function priceComparison(run){
   const bars=run.feature_results.find(f=>f.result_id==="result:bar.ohlcv")?.value?.aggregation?.bars??[],map=new Map(bars.map(x=>[x.start,x]));
   const w=a.bar_starts.map(t=>map.get(t));
   if(w.some(x=>!x||x.elapsed!=="ended"||x.coverage!=="full"||x.fields.close.quality!=="defined"))return hold("COMMON_COMPLETE_PRICE_LABELS_REQUIRED");
+  const ins=packet.instruments.find(i=>i.id===ar.instrument_id);if(!ins?.currency||!ins?.quantity_unit)return hold("PRICE_UNIT_REQUIRED");
   const xs=w.map(x=>parseDecimal(x.fields.close.value)),split=b.train_count;
   if(split!==m.train_count+1||split<3||xs.length-split!==m.holdout_count||w[split-1].end!==m.train_end)return hold("TRAIN_BOUNDARY_MISMATCH");
   const ap=R(m.phi),ac=R(m.intercept),bp=R(b.phi),bc=R(b.intercept),sq=x=>mul(x,x);
@@ -84,7 +85,7 @@ function priceComparison(run){
   for(let i=split;i<xs.length;i++){const f=forecast(i);for(let j=0;j<3;j++)errors[j].push(sq(sub(xs[i],f[j])));labels.push({origin:w[i-1].end,target:w[i].end})}
   const l=errors.map(mean),comparison=compare(l[0],l[1]);
   // A paired retrospective diagnostic is NOT independent evaluation under the A-0003 output guard.
-  return {contract:"A-0003",state:"diagnostic_only",reason:"COMMON_ONE_STEP_PRICE_MSE_RETROSPECTIVE",loss:{target:"next_bar_close",horizon_seconds:ar.settings.interval_seconds,loss_function:"squared_price_error",train_end:m.train_end,labels,ar1:rv(l[0]),ou:rv(l[1]),last_price_baseline:rv(l[2]),ar1_minus_ou:rv(sub(l[0],l[1])),ar1_minus_baseline:rv(sub(l[0],l[2])),ou_minus_baseline:rv(sub(l[1],l[2])),sample_order:comparison<0?"ar1_lower":comparison>0?"ou_lower":"equal"},comparison:null,predictive_validation:"not_evaluated",uncertainty:null};
+  return {contract:"A-0003",state:"diagnostic_only",reason:"COMMON_ONE_STEP_PRICE_MSE_RETROSPECTIVE",loss:{target:"next_bar_close",horizon_seconds:ar.settings.interval_seconds,loss_function:"squared_price_error",loss_unit:"("+ins.currency+"/"+ins.quantity_unit+")^2",train_end:m.train_end,labels,ar1:rv(l[0]),ou:rv(l[1]),last_price_baseline:rv(l[2]),ar1_minus_ou:rv(sub(l[0],l[1])),ar1_minus_baseline:rv(sub(l[0],l[2])),ou_minus_baseline:rv(sub(l[1],l[2])),sample_order:comparison<0?"ar1_lower":comparison>0?"ou_lower":"equal"},comparison:null,predictive_validation:"not_evaluated",uncertainty:null};
  }catch{return hold("EXACT_COMPARISON_UNAVAILABLE")}
 }
 function modelContrast(run){
@@ -92,7 +93,7 @@ function modelContrast(run){
  const no=reason=>({state:"not_comparable",reason});
  if(!a||!b)return no("DEFINED_CONDITIONAL_FORECASTS_REQUIRED");
  const e=ou.settings.stochastic_evidence?.evidence,m=ar.settings.statistical_evidence?.evidence?.model;
- if(e?.horizon_steps!==1||a.value.origin!==e.forecast_origin||a.value.step_seconds!==e.step_seconds||m?.train_end!==e.train_end||!eq(ar.source_observation_ids,ou.source_observation_ids))return no("FORECAST_ORIGIN_HORIZON_OR_TRAINING_MISMATCH");
+ if(e?.horizon_steps!==1||a.value.origin!==e.forecast_origin||a.value.step_seconds!==e.step_seconds||m?.train_end!==e.train_end||!eq(ar.settings.statistical_evidence?.evidence?.bar_starts,e.sample?.bar_starts)||!eq(ar.source_observation_ids,ou.source_observation_ids))return no("FORECAST_ORIGIN_HORIZON_OR_TRAINING_MISMATCH");
  try{const last=R(e.last_price),x=R(a.value.value),y=sub(div(R(b.value),last),one);if(last.n<=0n)return no("POSITIVE_REFERENCE_PRICE_REQUIRED");
   const sign=v=>v.n<0n?"negative":v.n>0n?"positive":"zero";
   return {state:compare(x,y)===0?"same_estimate":sign(x)===sign(y)?"different_same_direction":"different_direction",reason:"DISTINCT_CONDITIONAL_MODELS_NOT_LOGICAL_CONTRADICTION",origin:e.forecast_origin,horizon_seconds:e.step_seconds,ar1_return:rv(x),ou_implied_return:rv(y),ar1_direction:sign(x),ou_direction:sign(y),logical_contradiction:false,predictive_validation:"not_evaluated"};
@@ -121,7 +122,7 @@ function requiredGate(runs,requirements,identities){
  });
  const requiredRuns=unique(requirements.map(x=>x.run_id)),selected=runs.filter(r=>requiredRuns.includes(r.run_id));
  // Do not combine asynchronous or differently scoped model contexts as if they were synchronized.
- const base=selected[0]?.run.settings,contextOK=selected.length===requiredRuns.length&&selected.every(r=>r.run.settings.input_packet_ref===base.input_packet_ref&&r.run.settings.analysis_as_of===base.analysis_as_of&&r.run.settings.mode===base.mode&&r.run.results[0]?.instrument_id===selected[0].run.results[0]?.instrument_id);
+ const base=selected[0]?.run.settings,contextOK=selected.length===requiredRuns.length&&selected.every(r=>eq(r.run.settings,base)&&r.run.results[0]?.instrument_id===selected[0].run.results[0]?.instrument_id);
  if(!contextOK)checks.push({run_id:"integration",knowledge_id:"A-0004",output_id:"context",level:"defined",state:"unknown",reason:"JOINT_CONTEXT_NOT_ALIGNED"});
  if(identities.some(x=>requiredRuns.includes(x.run_id)&&x.checks.some(y=>y.state==="fail")))checks.push({run_id:"integration",knowledge_id:"A-0004",output_id:"identity",level:"defined",state:"fail",reason:"EXACT_IDENTITY_VIOLATION"});
  const state=and3(checks.map(x=>x.state));
@@ -137,7 +138,7 @@ function runTheoryIntegration(packet,schemas,definitions,plans,requirements=[]){
   for(const p of plans){const run=runTheories(packet,schemas.observation,schemas.derived,definitions,p.settings,p.requests??null);if(!run.ok)return fail("THEORY_RUN_FAILED:"+p.run_id+":"+JSON.stringify(run.errors));const v=validateTheoryRun(run,schemas.theory,definitions,packet,p.settings);if(!v.ok)return fail("THEORY_VALIDATION_FAILED:"+p.run_id+":"+JSON.stringify(v.errors));runs.push({run_id:p.run_id,run})}
   const identities=runs.map(r=>({run_id:r.run_id,checks:identityChecks(r.run)}));
   const relations=runs.map(r=>({run_id:r.run_id,dependencies:dependencies.map(d=>({...d,from_status:result(r.run,d.from)?.applicability??"not_requested",to_status:result(r.run,d.to)?.applicability??"not_requested"})),non_implications:nonImplications.filter(d=>d.from.some(id=>result(r.run,id)))}));
-  const report={version:"0.1",kind:"theory_integration",input_packet_ref:plans[0].settings.input_packet_ref,groups,relations,identities,shared_evidence:sharedEvidence(packet,runs),model_comparisons:runs.map(r=>({run_id:r.run_id,loss:priceComparison(r.run),forecast_contrast:modelContrast(r.run)})),abstention:requiredGate(runs,requirements,identities),limitations:["No majority vote, aggregate confidence, trading decision or independent performance certification.","Exact identities apply only to the declared outputs in one validated run. Different conditional models can disagree without logical contradiction.","Cross-run source overlap is tracked; numerical comparison is restricted to aligned outputs within one run."]};
+  const report={version:"0.1",kind:"theory_integration",input_packet_ref:plans[0].settings.input_packet_ref,groups,relations,identities,shared_evidence:sharedEvidence(packet,runs),model_comparisons:runs.map(r=>({run_id:r.run_id,loss:priceComparison(r.run,packet),forecast_contrast:modelContrast(r.run)})),abstention:requiredGate(runs,requirements,identities),limitations:["No majority vote, aggregate confidence, trading decision or independent performance certification.","Exact identities apply only to the declared outputs in one validated run. Different conditional models can disagree without logical contradiction.","Cross-run source overlap is tracked; numerical comparison is restricted to aligned outputs within one run."]};
   return {ok:true,errors:[],runs,report};
  }catch(e){return fail("INTEGRATION_ERROR:"+e.message)}
 }
