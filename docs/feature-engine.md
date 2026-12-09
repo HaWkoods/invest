@@ -15,3 +15,6 @@ node scripts/test-feature-engine.mjs / node scripts/test-tick-aggregation.mjs（
 
 ## 工程2.3の拡張
 [基礎特徴量](basic-features.md) を参照。近似値型・単一板観測コンテキスト・時系列基本量を追加。上記2.2時点の記述は履歴。
+
+## 工程2.4の拡張
+[窓統計量・複合指標](window-features.md) を参照。MACDのEMA設定別実行インスタンス、構成要素別派生結果形式を追加。

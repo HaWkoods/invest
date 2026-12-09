@@ -18,3 +18,5 @@
 - [派生データ・厳密算術・特徴量エンジン](docs/feature-engine.md)
 
 - [基礎特徴量](docs/basic-features.md)
+
+- [窓統計量・複合指標](docs/window-features.md)
