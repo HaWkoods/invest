@@ -2,6 +2,7 @@
 
 投資戦略分析アプリを先行する教育・研究プロジェクト。既存の学習サイトと共通知識基盤を維持する。
 
+- [共通作業指示（ChatGPT・開発エージェント）](AGENTS.md)
 - [制作規約](docs/production-rules.md)
 - [詳細目次・知識台帳](docs/data/catalog.json)
 - [学習サイト開発仕様](docs/development.md)
