@@ -1,0 +1,178 @@
+import {validate} from "./validator.mjs";
+import {runFeatures} from "./feature-engine.mjs";
+import {validateDerived} from "./derived-validator.mjs";
+import {rational,parseDecimal,fromRationalValue,rationalValue,sub,compare,add,div} from "./arithmetic.mjs";
+const VERSION="0.1.0";
+const bindings=Object.freeze({"T-0039":{"features":["ma.sma","ma.deviation"],"kind":"trades"},"T-0040":{"features":["oscillator.rsi"],"kind":"trades"},"T-0041":{"features":["oscillator.macd"],"kind":"trades"},"T-0043":{"features":["price.channel","bar.ohlcv"],"kind":"trades"},"T-0044":{"features":["volume.relative","trade.count"],"kind":"trades"},"T-0006":{"features":["book.spread","book.midpoint","book.relative_spread"],"kind":"order_book"},"T-0015":{"features":["book.depth_imbalance"],"kind":"order_book"}});
+const unique=a=>[...new Set(a)],copy=x=>JSON.parse(JSON.stringify(x)),R=fromRationalValue,rv=rationalValue;
+const zero=rational(0n),one=rational(1n);
+function and3(states){
+ if(!Array.isArray(states)||states.some(x=>!["pass","fail","unknown"].includes(x)))throw Error("INVALID_CHECK_STATE");
+ return states.includes("fail")?"fail":states.length&&states.every(x=>x==="pass")?"pass":"unknown";
+}
+function applicability(data,model){
+ const x=and3([data,model==="not_applicable"?"pass":model]);
+ return x==="pass"?"candidate":x==="fail"?"not_applicable":"undetermined";
+}
+const instant=s=>typeof s==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(s)?Date.parse(s):NaN;
+const good=x=>x?.quality==="defined"&&x.value!==null;
+const exact=x=>{try{return R(x)}catch{return null}};
+const bound=(v,a,b)=>!!v&&compare(v,rational(BigInt(a)))>=0&&compare(v,rational(BigInt(b)))<=0;
+const windowOK=n=>Number.isSafeInteger(n)&&n>=1&&n<=500;
+const pair=(a,b)=>a&&b&&a.start===b.start&&a.end===b.end&&a.segment_index===b.segment_index;
+function classifyReasons(reasons){
+ const hard=["INVALID_SETTINGS","INVALID_WINDOW","INVALID_DEPTH","INVALID_MULTIPLIER","LOCKED_OR_CROSSED_BOOK","UNAVAILABLE_AS_OF","STALE_OBSERVATION","CONFLICTING_SOURCE","INVALID_VALUE"];
+ return reasons.some(x=>hard.includes(x))?"fail":"unknown";
+}
+function runTheories(packet,observationSchema,derivedSchema,definitions,settings,requests=null){
+ const err=message=>({ok:false,errors:[{message}],results:[],feature_results:[]});
+ if(!settings||typeof settings.input_packet_ref!=="string"||!settings.input_packet_ref.trim())return err("INPUT_PACKET_REF_REQUIRED");
+ if(!definitions||definitions.version!=="0.1"||!Array.isArray(definitions.specifications)||!definitions.predicate_contracts)return err("INVALID_THEORY_DEFINITIONS");
+ const specs=definitions.specifications,ids=specs.map(s=>s.knowledge_id);
+ if(new Set(ids).size!==ids.length||specs.some(s=>s.definition_version!=="0.1"||!Array.isArray(s.conditions)||!Array.isArray(s.outputs)||!Array.isArray(s.common_predicates)||[...s.common_predicates,...s.conditions.map(c=>c.predicate)].some(p=>!Object.hasOwn(definitions.predicate_contracts,p))))return err("INVALID_THEORY_DEFINITIONS");
+ if(requests!==null&&(!Array.isArray(requests)||!requests.length||requests.some(id=>!ids.includes(id))))return err("INVALID_THEORY_REQUEST");
+ const selected=specs.filter(s=>requests===null||requests.includes(s.knowledge_id));
+ const validation=validate(packet,observationSchema);
+ if(!validation.ok)return {ok:false,errors:validation.errors,results:[],feature_results:[]};
+ if(packet.dataset_kind==="mixed")return err("MIXED_DATASET");
+ const mode=settings.mode??"exploratory",asOf=settings.analysis_as_of===undefined?packet.analysis_as_of:settings.analysis_as_of;
+ if(!["exploratory","point_in_time"].includes(mode)||asOf!==null&&!Number.isFinite(instant(asOf)))return err("INVALID_SETTINGS");
+ const obs=packet.observations.find(o=>o.id===settings.observation_id);
+ if(!obs)return err("OBSERVATION_REQUIRED");
+ const ins=packet.instruments.find(i=>i.id===obs.instrument_id),scope=settings.series_scope??"covered_market_interval";
+ const config={...copy(settings),mode,analysis_as_of:asOf,series_scope:scope};
+ // The internal feature run is the only source of feature evidence; imported or caller-supplied statuses cannot pass a gate.
+ const req=unique(selected.flatMap(s=>{const b=bindings[s.knowledge_id];return b?.kind===obs.kind?b.features:[]}));
+ let fr=[],featureError=null;
+ if(req.length){
+  const run=runFeatures(packet,observationSchema,config,req);
+  if(!run.ok)featureError=run.errors.map(e=>e.message).join(", ");
+  else{
+   fr=run.results;
+   for(const f of fr){const v=validateDerived(f,derivedSchema);if(!v.ok)return err("DERIVED_VALIDATION_FAILED:"+f.result_id)}
+  }
+ }
+ const fmap=new Map(fr.map(f=>[f.result_id,f])),get=id=>fmap.get("result:"+id),bar=get("bar.ohlcv"),bars=bar?.value?.aggregation?.bars??[];
+ // Target the last ended slot, not the last nonmissing observation; explicit target_end must match exactly.
+ const tau=instant(asOf);
+ const ended=bars.filter(b=>b.elapsed==="ended"&&Number.isFinite(tau)&&instant(b.end)<=tau);
+ const target=settings.target_end===undefined?ended.at(-1):ended.find(b=>instant(b.end)===instant(settings.target_end));
+ const priceUnit=ins?.currency&&ins?.quantity_unit?ins.currency+"/"+ins.quantity_unit:null;
+ const results=[];
+ for(const s of selected){
+  const id=s.knowledge_id,b=bindings[id],compatible=!!b&&b.kind===obs.kind;
+  const checks=[],outputs=new Map(),used=new Set();
+  const record=(predicate,subject,state,reason,refs=[],axis=definitions.predicate_contracts[predicate]?.axis??"data")=>{
+   const check_id="check:"+String(checks.length+1);
+   checks.push({check_id,predicate,subject,axis,state,evidence_refs:unique(refs),reason});return state;
+  };
+  const recordOut=(name,value,unit,refs,scopeOverride)=>outputs.set(name,{value,unit,refs:unique(refs),scope:scopeOverride??(obs.kind==="order_book"?"snapshot":scope)});
+  const resolve=id=>{const f=get(id);if(f)used.add(f.result_id);return f};
+  const refsFor=(...fs)=>fs.filter(Boolean).map(f=>f.result_id);
+  const point=f=>f?.quality==="defined"&&target?f.value?.points?.find(p=>pair(p,target)):undefined;
+  const featureCheck=(f,p)=>p&&good(p)?exact(p.value):null;
+  const references=()=>[obs.id,...used];
+  const contextState=()=>{
+   if(!ins?.currency||!ins?.quantity_unit||!ins?.venue)return "unknown";
+   if(fr.some(f=>f.instrument_id!==obs.instrument_id||f.dataset_kind!==packet.dataset_kind||f.input_packet_ref!==config.input_packet_ref||f.source_observation_ids.length!==1||f.source_observation_ids[0]!==obs.id||f.analysis_as_of!==asOf||f.parameters.mode!==mode||f.parameters.series_scope!==scope||f.parameters.observation_id!==obs.id||f.source_ids.length!==obs.source_ids.length||f.source_ids.some(x=>!obs.source_ids.includes(x))))return "fail";
+   return "pass";
+  };
+  const dataScope=()=>{
+   if(!["covered_market_interval","observed_rows"].includes(scope)||mode==="point_in_time"&&scope==="observed_rows")return ["fail","INVALID_SCOPE"];
+   if(mode==="point_in_time"&&(!Number.isFinite(tau)||!Number.isFinite(instant(obs.available_at))))return ["unknown","UNKNOWN_AVAILABILITY"];
+   if(mode==="point_in_time"&&instant(obs.available_at)>tau)return ["fail","UNAVAILABLE_AS_OF"];
+   if(obs.kind==="order_book"){
+    const t=instant(obs.market_time.value),span=obs.market_time.precision==="second"?1000:obs.market_time.precision==="minute"?60000:0,age=config.max_book_age_seconds;
+    if(!Number.isFinite(tau)||!Number.isFinite(t)||!span||!Number.isSafeInteger(age)||age<0)return ["unknown","BOOK_TIME_OR_AGE_REQUIRED"];
+    if(t+span>tau||Number.isFinite(instant(obs.available_at))&&instant(obs.available_at)>tau)return ["fail","UNAVAILABLE_AS_OF"];
+    if(tau-t>age*1000)return ["fail","STALE_OBSERVATION"];
+    return ["pass",mode==="exploratory"?"SNAPSHOT_EXPLORATORY":"SNAPSHOT_TIME_CHECKED"];
+   }
+   if(obs.kind!=="trades")return ["unknown","UNSUPPORTED_OBSERVATION"];
+   if(!target)return ["unknown","TARGET_ENDED_BAR_REQUIRED"];
+   if(scope==="covered_market_interval"&&target.coverage!=="full")return ["unknown","COVERAGE_NOT_CONFIRMED"];
+   if(scope==="observed_rows"&&s.scope_policy!=="exploratory_observed_rows_allowed_or_verified_scope")return ["unknown","VERIFIED_SCOPE_REQUIRED"];
+   return ["pass",scope==="observed_rows"?"OBSERVED_ROWS_ONLY":"COVERAGE_CHECKED_AT_TARGET"];
+  };
+  record("valid_input","観測検査", "pass","OBSERVATION_VALIDATED",[obs.id]);
+  record("context","同一入力・銘柄・出典・設定",contextState(),"CONTEXT_CHECK",[obs.id]);
+  if(!b||!compatible||s.variant!==({ "T-0039":"moving_average_description","T-0040":"wilder_rsi","T-0041":"macd_components","T-0043":"prior_channel","T-0044":"relative_activity","T-0006":"snapshot_spread","T-0015":"snapshot_imbalance"}[id])){
+   record("prereq","版付き判定実装","unknown",!b?"THEORY_NOT_IMPLEMENTED":!compatible?"OBSERVATION_KIND_REQUIRED":"VARIANT_NOT_SUPPORTED",[]);
+   record("scope","観測範囲・時点","unknown","SCOPE_NOT_EVALUATED",[]);
+   record("parameters","理論設定","unknown","PARAMETERS_NOT_EVALUATED",[]);
+   for(const c of s.conditions)record(c.predicate,c.subject,"unknown","PREDICATE_NOT_IMPLEMENTED",[]);
+  }else{
+   const [st,why]=dataScope();record("scope","対象範囲・情報時点",st,why,[obs.id]);
+   record("valid_input","内部派生結果検査",featureError?classifyReasons(featureError.split(", ")):"pass",featureError??"DERIVED_VALIDATED",fr.map(f=>f.result_id));
+   const params=(f,key,def)=>f?.parameters?.[key]??config[key]??def;
+   const param=(ok,subject)=>record("parameters",subject,ok?"pass":"fail",ok?"PARAMETERS_VALID":"INVALID_PARAMETERS");
+   const need=(subject,items,rs=[])=>record("defined",subject,items.every(Boolean)?"pass":classifyReasons(rs),items.every(Boolean)?"DEFINED_AT_TARGET":rs.join(", ")||"VALUE_AT_TARGET_UNAVAILABLE",references());
+   const continuity=(ok,subject)=>record("contiguous",subject,ok?"pass":"unknown",ok?"FEATURE_ENGINE_CONTIGUOUS_WINDOW":"WINDOW_NOT_CONFIRMED",references());
+   const precise=(ok,subject)=>record("precision",subject,ok?"pass":"unknown",ok?"EXACT_RATIONAL":"COMPARISON_NOT_CERTIFIED",references());
+   const positive=(v,subject)=>record("positive",subject,v===null?"unknown":compare(v,zero)>0?"pass":"fail",v===null?"DENOMINATOR_UNKNOWN":compare(v,zero)>0?"POSITIVE":"NONPOSITIVE",references());
+   const reason=(f,p)=>unique([...(f?.reasons??[]),...(p?.reasons??[])]);
+   if(id==="T-0039"){
+    const f=resolve("ma.sma"),g=resolve("ma.deviation"),p=point(f),q=point(g),x=featureCheck(f,p),y=featureCheck(g,q);
+    param(windowOK(params(f,"sma_window",20)),"SMA window");
+    need("SMA・乖離率",[x,y],unique([...reason(f,p),...reason(g,q)]));
+    continuity(!!x&&!!y&&pair(p,q),"SMAの必要窓");precise(!!x&&!!y,"SMA・乖離率");
+    if(y)recordOut("deviation",q.value,"1",refsFor(g));
+    const prev=f?.value?.points?.find(v=>v.end===p?.start&&v.segment_index===p?.segment_index),a=good(prev)?exact(prev.value):null;
+    if(x&&a&&prev.elapsed==="ended")recordOut("slope",rv(sub(x,a)),priceUnit+"/bar",refsFor(f));
+   }else if(id==="T-0040"){
+    const f=resolve("oscillator.rsi"),p=point(f),x=featureCheck(f,p);
+    let lo=null,hi=null;try{lo=parseDecimal(config.rsi_lower??"30");hi=parseDecimal(config.rsi_upper??"70")}catch{}
+    const threshold=bound(lo,0,100)&&bound(hi,0,100)&&compare(lo,hi)<0;
+    param(windowOK(params(f,"rsi_window",14))&&threshold,"RSI window / thresholds");
+    need("RSI",[x],reason(f,p));continuity(!!x,"Wilderの連続窓");
+    positive(x?one:null,"G+L（定義済みRSIの計算契約）");precise(!!x&&!!threshold,"RSI閾値");
+    if(x&&threshold&&bound(x,0,100)){recordOut("rsi",p.value,"percent",refsFor(f));recordOut("zone",compare(x,lo)<0?"below_lower":compare(x,hi)>0?"above_upper":"within_thresholds","1",refsFor(f))}
+    else if(x)record("defined","RSIの値域","fail","OUT_OF_RANGE",refsFor(f));
+   }else if(id==="T-0041"){
+    const f=resolve("oscillator.macd"),p=point(f),component=k=>good(p?.value?.[k])?exact(p.value[k].value):null;
+    const m=component("macd"),sg=component("signal"),h=component("histogram");
+    const fast=params(f,"macd_fast",12),slow=params(f,"macd_slow",26),signal=params(f,"macd_signal",9);
+    param([fast,slow,signal].every(windowOK)&&fast<slow,"MACD windows");
+    need("MACD線",[m],reason(f,p));continuity(!!m,"EMA初期化と連続性");precise(!!m,"MACD線");
+    for(const [k,x] of [["macd",m],["signal",sg],["histogram",h]])if(x)recordOut(k,p.value[k].value,priceUnit,refsFor(f));
+    const prev=f?.value?.points?.find(v=>v.end===p?.start&&v.segment_index===p?.segment_index),prior=good(prev?.value?.histogram)?exact(prev.value.histogram.value):null;
+    if(prior&&h&&prev.elapsed==="ended"){const a=compare(prior,zero),z=compare(h,zero);recordOut("crossing",a<=0&&z>0?"cross_above":a>=0&&z<0?"cross_below":"none","1",refsFor(f))}
+   }else if(id==="T-0043"){
+    const f=resolve("price.channel"),a=resolve("bar.ohlcv"),p=point(f),hi=good(p?.value?.upper)?exact(p.value.upper.value):null,lo=good(p?.value?.lower)?exact(p.value.lower.value):null;
+    let c=null;try{if(good(target?.fields.close))c=parseDecimal(target.fields.close.value)}catch{}
+    param(windowOK(params(f,"channel_window",20)),"prior channel window; strict inequality");
+    need("直前チャネル・当足終値",[hi,lo,c],reason(f,p));continuity(!!hi&&!!lo&&!!c,"直前窓と比較足");precise(!!hi&&!!lo&&!!c,"チャネル比較");
+    if(hi&&lo&&c){const above=compare(c,hi)>0,below=compare(c,lo)<0;recordOut("channel_position",above?"above":below?"below":"inside","1",refsFor(f,a));recordOut("distance",rv(above?sub(c,hi):below?sub(c,lo):zero),priceUnit,refsFor(f,a))}
+   }else if(id==="T-0044"){
+    const f=resolve("volume.relative"),g=resolve("trade.count"),p=point(f),q=point(g),x=featureCheck(f,p),n=featureCheck(g,q);
+    param(windowOK(params(f,"volume_window",20)),"relative volume window");
+    need("相対出来高・収録行数",[x,n],unique([...reason(f,p),...reason(g,q)]));continuity(!!x&&!!n&&pair(p,q),"直前窓と当足");
+    positive(x?one:null,"基準平均（定義済み比率の計算契約）");precise(!!x,"出来高比");
+    if(x)recordOut("relative_volume",p.value,"1",refsFor(f));if(n)recordOut("row_count",q.value,"row",refsFor(g));
+   }else if(id==="T-0006"){
+    const fs=b.features.map(resolve),xs=fs.map(f=>good(f)?exact(f.value):null),ok=xs.every(Boolean),rs=unique(fs.flatMap(f=>f?.reasons??[]));
+    param(Number.isSafeInteger(config.max_book_age_seconds)&&config.max_book_age_seconds>=0,"板鮮度上限");
+    record("normal_book","最良気配・正常板",ok?"pass":classifyReasons(rs),ok?"NORMAL_BOOK_CHECKED":rs.join(", ")||"BOOK_UNKNOWN",references());
+    positive(xs[1],"仲値");need("スプレッド・仲値・相対スプレッド",xs,rs);
+    if(ok){for(const [i,k] of ["spread","midpoint","relative_spread"].entries())recordOut(k,fs[i].value,k==="relative_spread"?"1":priceUnit,refsFor(fs[i]))}
+   }else if(id==="T-0015"){
+    const f=resolve("book.depth_imbalance"),x=good(f)?exact(f.value):null,rs=f?.reasons??[],k=params(f,"book_depth",5);
+    param(Number.isSafeInteger(k)&&k>=1&&k<=1000&&Number.isSafeInteger(config.max_book_age_seconds)&&config.max_book_age_seconds>=0,"板深度・鮮度");
+    record("normal_book","正常板",x?"pass":classifyReasons(rs),x?"NORMAL_BOOK_CHECKED":rs.join(", ")||"BOOK_UNKNOWN",references());
+    record("depth","両側k水準",x?"pass":"unknown",x?"DEPTH_CHECKED":"DEPTH_NOT_CONFIRMED",references());
+    positive(x?one:null,"数量和（定義済み不均衡の計算契約）");need("板不均衡",[x],rs);
+    if(x&&bound(x,-1,1))recordOut("imbalance",f.value,"1",refsFor(f));else if(x)record("defined","不均衡値域","fail","OUT_OF_RANGE",refsFor(f));
+   }
+   // No natural-language subject is executed; missing predicate bindings block acceptance.
+   for(const p of unique([...s.common_predicates,...s.conditions.map(c=>c.predicate)]))if(!checks.some(c=>c.predicate===p))record(p,"未結合の必要条件","unknown","PREDICATE_NOT_IMPLEMENTED");
+  }
+  const data=and3(checks.filter(c=>c.axis==="data").map(c=>c.state)),modelChecks=checks.filter(c=>c.axis==="model"),model=modelChecks.length?and3(modelChecks.map(c=>c.state)):s.claim_kind==="model"?"unknown":"not_applicable",status=applicability(data,model);
+  const conclusions=s.outputs.map(o=>{
+   const x=outputs.get(o.name),defined=status==="candidate"&&!!x;
+   return {output_id:o.name,claim_kind:s.claim_kind==="model"?"conditional_model":s.claim_kind,quality:defined?"defined":status==="not_applicable"?"invalid":"undefined",value:defined?x.value:null,unit:defined?x.unit:null,scope:defined?x.scope:"other",evidence_refs:defined?x.refs:[],reason:defined?"DEFINED_FOR_DECLARED_SCOPE":status==="candidate"?"OUTPUT_GUARD_NOT_MET_OR_NOT_IMPLEMENTED":status==="undetermined"?"APPLICABILITY_UNDETERMINED":"APPLICABILITY_FAILED"};
+  });
+  results.push({theory_result_version:"0.1",result_id:"theory:"+id+":"+s.variant,knowledge_id:id,variant:s.variant,definition_version:s.definition_version,implementation_version:VERSION,input_packet_ref:config.input_packet_ref,instrument_id:obs.instrument_id,dataset_kind:packet.dataset_kind,mode,analysis_as_of:asOf,settings:{...config,target_start:target?.start??null,target_end:target?.end??null,bound_feature_parameters:Object.fromEntries([...used].map(k=>[k,fmap.get(k).parameters]))},source_observation_ids:[obs.id],feature_result_ids:[...used],checks,data_status:data,model_status:model,applicability:status,predictive_validation:s.claim_kind==="descriptive"?"not_applicable":"not_evaluated",strategy_validation:"not_evaluated",conclusions,limitations:[s.limit,"適用候補は予測性能・収益性の確認ではない。",...(scope==="observed_rows"?["収録行のみの記述。市場全体の完全性未確認。"]:[])]});
+ }
+ return {ok:true,errors:[],results,feature_results:fr,settings:config};
+}
+export {and3,applicability,runTheories};
