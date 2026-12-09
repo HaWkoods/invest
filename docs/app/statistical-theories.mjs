@@ -92,7 +92,7 @@ function statisticsReport(id,bars,target,cfg,modelEligible=false){
  const xs=s.returns,acf=autocorrelations(xs,lag);
  const e={...s.evidence,lag,train_count:split,train_end:s.ends[split-1],holdout_count:xs.length-split,mean_return:rv(mean(xs)),autocorrelation:acf?.map(v=>rv(v))??null,price_slope:rv(linearSlope(s.prices)),return_series:xs.map(v=>rv(v))};
  // Exact Ljung-Box statistic, no reference-distribution p value or rejection claim.
- if(acf){const n=int(xs.length);e.ljung_box_q=rv(mul(mul(n,add(n,int(2))),sum(acf.map((v,i)=>div(sq(v),int(xs.length-i-1)))))}else e.ljung_box_q=null;
+ if(acf){const n=int(xs.length),q=sum(acf.map((v,i)=>div(sq(v),int(xs.length-i-1))));e.ljung_box_q=rv(mul(mul(n,add(n,int(2))),q))}else e.ljung_box_q=null;
  if(!modelEligible||s.evidence.coverage!=="full"||s.evidence.value_scope!=="covered_market_interval"){e.model={state:"unknown",reason:"VERIFIED_MODEL_CONTEXT_REQUIRED"};return {state:"pass",reason:"STATISTICAL_DESCRIPTIONS_COMPUTED",evidence:e}}
  if(id==="T-0013")e.model=ar1Report(s,split,lag);
  else if(id==="T-0014")e.model=garchReport(s,split);
