@@ -206,11 +206,11 @@
         },
         {
           "predicate": "contiguous",
-          "subject": "n足、交差では両系列の連続2点"
+          "subject": "指定窓の連続終了足"
         },
         {
           "predicate": "parameters",
-          "subject": "整数n≥1、二窓n<m"
+          "subject": "整数n≥1、交差を要求する場合は別窓mを明示"
         },
         {
           "predicate": "precision",
@@ -354,7 +354,7 @@
         },
         {
           "predicate": "contiguous",
-          "subject": "各EMAの初期化と連続2点（交差）"
+          "subject": "要求成分のEMA初期化・連続系列"
         },
         {
           "predicate": "parameters",
@@ -448,10 +448,6 @@
         {
           "predicate": "precision",
           "subject": "バンド境界比較"
-        },
-        {
-          "predicate": "positive",
-          "subject": "σ（zを求める場合のみ）"
         }
       ],
       "consequence": "σ>0なら C>U ⇔ z>k。σ=0ではz未定義。",
@@ -1029,7 +1025,11 @@
         "parameters"
       ],
       "scope_policy": "verified_context_required",
-      "output_guards": {},
+      "output_guards": {
+        "predictive_test_plan": [
+          "将来ラベルは評価区間だけで使用し、分析時点tの特徴量へ混入させない"
+        ]
+      },
       "limit": "価格上昇自体を予測力と同一視しない。",
       "implementation": "planned",
       "validation": "not_validated"
@@ -1791,7 +1791,7 @@
         },
         {
           "predicate": "parameters",
-          "subject": "初期点・境界・時間単位"
+          "subject": "初期点・境界・時間単位・監視方式"
         },
         {
           "predicate": "fit",
@@ -2147,10 +2147,6 @@
         {
           "predicate": "sample",
           "subject": "有効評価標本"
-        },
-        {
-          "predicate": "evaluation",
-          "subject": "独立評価の基準"
         }
       ],
       "consequence": "同じ対象・時点・損失で比較可能な標本損失を計算。",
@@ -2181,7 +2177,11 @@
         "parameters"
       ],
       "scope_policy": "verified_context_required",
-      "output_guards": {},
+      "output_guards": {
+        "comparison": [
+          "共通の独立評価結果が存在し、比較基準・不確実性を明示"
+        ]
+      },
       "limit": "異なる予測対象のスコアを無断合成しない。",
       "implementation": "planned",
       "validation": "not_validated"
@@ -2203,7 +2203,7 @@
         },
         {
           "predicate": "prereq",
-          "subject": "理論判定結果"
+          "subject": "判定結果レコード（candidate/not_applicable/undeterminedのいずれも有効）"
         }
       ],
       "consequence": "必要条件が不明または否定なら当該帰結の生成を保留。",

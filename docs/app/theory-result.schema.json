@@ -348,6 +348,32 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "applicability": {
+            "const": "undetermined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "pass",
+              "unknown"
+            ]
+          },
+          "model_status": {
+            "enum": [
+              "pass",
+              "unknown",
+              "not_applicable"
+            ]
+          }
+        }
+      }
     }
   ]
 }

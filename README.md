@@ -24,3 +24,5 @@
 - [Webアプリ統合](docs/app-integration.md)
 
 - [第3段階の投資理論候補台帳](docs/theory-catalog.md)
+
+- [理論適用の数学的形式化](docs/theory-formalization.md)
