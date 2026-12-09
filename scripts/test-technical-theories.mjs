@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import * as N from "../docs/app/theory-engine.mjs";
+import * as TV from "../docs/app/theory-validator.mjs";
+import * as H from "../docs/app/technical-theories.mjs";
+import * as A from "../docs/app/arithmetic.mjs";
+const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
+function tests(N,TV,H,A,fixture,os,ds,defs,ts,assert){
+ const copy=x=>JSON.parse(JSON.stringify(x)),p=copy(fixture.packet),o=p.observations[0],t=s=>"2026-12-09T"+s+"+09:00";
+ o.field_notes=[];o.data.coverage="unknown";o.data.trades=Array.from({length:60},(_,i)=>({trade_time:t("09:"+String(i).padStart(2,"0")+":10"),price:String(100+i%7),quantity:100+i,aggressor_side:"unknown",sequence_id:null}));
+ const cfg={...fixture.settings,input_packet_ref:"synthetic:technical",observation_id:o.id,mode:"exploratory",series_scope:"observed_rows",analysis_as_of:t("10:00:00"),segments:[{start:t("09:00:00"),end:t("10:00:00"),basis:"synthetic"}],coverage_ranges:[],sma_window:5,atr_window:5,volatility_window:5,range_start:t("09:00:00"),range_end:t("10:00:00"),profile_bin_width:"2"};
+ const ids=["T-0038","T-0042","T-0045","T-0011"],run=(q=p,c=cfg,req=ids)=>N.runTheories(q,os,ds,defs,c,req),get=(r,id)=>r.results.find(x=>x.knowledge_id===id),val=(r,id,k)=>get(r,id).conclusions.find(c=>c.output_id===k).value;
+ const eq=(a,b)=>assert(JSON.stringify(a)===JSON.stringify(b),JSON.stringify(a)+" != "+JSON.stringify(b));let n=0,failed=[];const test=(name,f)=>{try{f();n++}catch(e){failed.push(name+": "+e.message)}};
+ const r=run();
+ test("four candidates",()=>{assert(r.ok,JSON.stringify(r.errors));eq(r.results.map(x=>x.applicability),ids.map(()=>"candidate"))});
+ test("semantic validation",()=>{const v=TV.validateTheoryRun(r,ts,defs,p,cfg);assert(v.ok,JSON.stringify(v.errors))});
+ test("exact total VWAP",()=>{const a=o.data.trades.reduce((s,x)=>s+BigInt(x.price)*BigInt(x.quantity),0n),b=o.data.trades.reduce((s,x)=>s+BigInt(x.quantity),0n);eq(val(r,"T-0038","vwap"),A.rationalValue(A.rational(a,b)))});
+ test("range half open",()=>{const z=run(p,{...cfg,range_end:t("09:01:10")},["T-0038"]);eq(val(z,"T-0038","vwap").decimal,"100")});
+ test("future range fails",()=>eq(get(run(p,{...cfg,range_end:t("10:00:01")},["T-0038"]),"T-0038").applicability,"not_applicable"));
+ test("missing time held",()=>{const q=copy(p);q.observations[0].data.trades[0].trade_time=null;eq(get(run(q,cfg,["T-0038"]),"T-0038").applicability,"undetermined")});
+ test("missing quantity held",()=>{const q=copy(p);q.observations[0].data.trades[0].quantity=null;eq(get(run(q,cfg,["T-0045"]),"T-0045").applicability,"undetermined")});
+ test("ambiguous end keeps VWAP",()=>{const q=copy(p);q.observations[0].data.trades.push({...q.observations[0].data.trades.at(-1),price:"999"});const z=run(q,cfg,["T-0038"]);eq(get(z,"T-0038").applicability,"candidate");assert(val(z,"T-0038","vwap")!==null);eq(val(z,"T-0038","difference"),null);assert(TV.validateTheoryRun(z,ts,defs,q,cfg).ok)});
+ test("duplicate rows counted",()=>{const q=copy(p);q.observations[0].data.trades.push({...q.observations[0].data.trades[0]});const z=run(q,cfg,["T-0045"]);eq(val(z,"T-0045","volume_profile").total_quantity.decimal,String(o.data.trades.reduce((a,x)=>a+x.quantity,0)+100))});
+ test("distribution masses sum exactly",()=>{const v=val(r,"T-0045","volume_profile");eq(A.rationalValue(v.bins.reduce((s,x)=>A.add(s,A.fromRationalValue(x.mass)),A.rational(0n))).decimal,"1")});
+ test("bin boundaries and ties",()=>{const q=copy(o);q.data.trades=[{...o.data.trades[0],price:"100",quantity:100},{...o.data.trades[1],price:"102",quantity:100}];const z=H.rangeEvidence(q,cfg.range_start,cfg.range_end,cfg.analysis_as_of,cfg,true);eq(z.modal.map(x=>x.lower.decimal),["100","102"]);eq(z.profile.bins.map(x=>x.mass.decimal),["0.5","0.5"])});
+ test("invalid bin width fails",()=>eq(get(run(p,{...cfg,profile_bin_width:"0"},["T-0045"]),"T-0045").applicability,"not_applicable"));
+ test("strict range not certified",()=>eq(get(run(p,{...cfg,series_scope:"covered_market_interval"},["T-0038"]),"T-0038").applicability,"undetermined"));
+ test("exact Bollinger boundary",()=>{const bs=["100","102"].map((x,i)=>({start:t("09:0"+i+":00"),end:t("09:0"+(i+1)+":00"),elapsed:"ended",coverage:"full",segment_index:0,fields:{close:{quality:"defined",value:x}}}));const x=H.bollingerExact(bs,bs[1],2,A.rational(1n),"covered_market_interval",60);eq(x.position,"upper_boundary");eq(A.rationalValue(x.z).decimal,"1");eq(A.rationalValue(x.width).decimal,"2")});
+ test("constant series z undefined",()=>{const bs=["100","100"].map((x,i)=>({start:t("09:0"+i+":00"),end:t("09:0"+(i+1)+":00"),elapsed:"ended",coverage:"full",segment_index:0,fields:{close:{quality:"defined",value:x}}}));const x=H.bollingerExact(bs,bs[1],2,A.rational(2n),"covered_market_interval",60);eq(x.position,"both_boundaries");eq(x.z,null);eq(A.rationalValue(x.width).decimal,"0")});
+ test("irrational z or width not falsely exact",()=>{eq(val(r,"T-0042","z_score"),null);eq(val(r,"T-0042","band_width"),null)});
+ test("RV remains approximate",()=>{const x=val(r,"T-0011","realized_volatility");eq(x.kind,"approximate");eq(x.error_bound,null);assert(Number.isFinite(x.number))});
+ test("tampered VWAP rejected",()=>{const z=copy(r);get(z,"T-0038").conclusions[0].value=A.rationalValue(A.rational(123n));assert(!TV.validateTheoryRun(z,ts,defs,p,cfg).ok)});
+ test("tampered modal rejected",()=>{const z=copy(r);get(z,"T-0045").conclusions[1].value=[];assert(!TV.validateTheoryRun(z,ts,defs,p,cfg).ok)});
+ test("tampered position rejected",()=>{const z=copy(r);get(z,"T-0042").conclusions[0].value="below";if(val(r,"T-0042","position")==="below")get(z,"T-0042").conclusions[0].value="above";assert(!TV.validateTheoryRun(z,ts,defs,p,cfg).ok)});
+ test("no predictive claim",()=>assert(r.results.every(x=>x.predictive_validation==="not_applicable"&&x.strategy_validation==="not_evaluated")));
+ return {n,failed};
+}
+const r=tests(N,TV,H,A,read("../examples/tick-aggregation.synthetic.json"),read("../docs/app/market-observation.schema.json"),read("../docs/app/derived-feature.schema.json"),read("../docs/app/theory-definitions.json"),read("../docs/app/theory-result.schema.json"),assert.ok);console.log(r);assert.equal(r.failed.length,0);
