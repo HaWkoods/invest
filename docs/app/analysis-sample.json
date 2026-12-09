@@ -1,0 +1,513 @@
+{
+  "schema_version": "0.1",
+  "dataset_kind": "synthetic",
+  "analysis_as_of": "2026-12-09T15:31:00+09:00",
+  "instruments": [
+    {
+      "id": "stock:test",
+      "code": "TEST",
+      "venue": "XTKS",
+      "currency": "JPY",
+      "quantity_unit": "share",
+      "lot_size": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "src1",
+      "kind": "csv",
+      "label": "架空の約定",
+      "captured_at": null,
+      "received_at": null,
+      "delay": "unknown"
+    }
+  ],
+  "observations": [
+    {
+      "id": "tr1",
+      "kind": "trades",
+      "instrument_id": "stock:test",
+      "source_ids": [
+        "src1"
+      ],
+      "market_time": {
+        "value": "2026-12-09T15:30:00+09:00",
+        "precision": "second",
+        "basis": "displayed",
+        "raw": "15:30:00"
+      },
+      "available_at": "2026-12-09T15:30:05+09:00",
+      "data": {
+        "coverage": "full",
+        "trades": [
+          {
+            "trade_time": "2026-12-09T09:00:10+09:00",
+            "price": "310",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:01:10+09:00",
+            "price": "311",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:02:10+09:00",
+            "price": "310",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:03:10+09:00",
+            "price": "309",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:04:10+09:00",
+            "price": "312",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:05:10+09:00",
+            "price": "311",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:06:10+09:00",
+            "price": "312",
+            "quantity": 700,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:07:10+09:00",
+            "price": "311",
+            "quantity": 800,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:08:10+09:00",
+            "price": "310",
+            "quantity": 900,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:09:10+09:00",
+            "price": "313",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:10:10+09:00",
+            "price": "312",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:11:10+09:00",
+            "price": "313",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:12:10+09:00",
+            "price": "312",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:13:10+09:00",
+            "price": "311",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:14:10+09:00",
+            "price": "314",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:15:10+09:00",
+            "price": "313",
+            "quantity": 700,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:16:10+09:00",
+            "price": "314",
+            "quantity": 800,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:17:10+09:00",
+            "price": "313",
+            "quantity": 900,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:18:10+09:00",
+            "price": "312",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:19:10+09:00",
+            "price": "315",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:20:10+09:00",
+            "price": "314",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:21:10+09:00",
+            "price": "315",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:22:10+09:00",
+            "price": "314",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:23:10+09:00",
+            "price": "313",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:24:10+09:00",
+            "price": "316",
+            "quantity": 700,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:25:10+09:00",
+            "price": "315",
+            "quantity": 800,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:26:10+09:00",
+            "price": "316",
+            "quantity": 900,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:27:10+09:00",
+            "price": "315",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:28:10+09:00",
+            "price": "314",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:29:10+09:00",
+            "price": "317",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:30:10+09:00",
+            "price": "316",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:31:10+09:00",
+            "price": "317",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:32:10+09:00",
+            "price": "316",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:33:10+09:00",
+            "price": "315",
+            "quantity": 700,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:34:10+09:00",
+            "price": "318",
+            "quantity": 800,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:35:10+09:00",
+            "price": "317",
+            "quantity": 900,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:36:10+09:00",
+            "price": "318",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:37:10+09:00",
+            "price": "317",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:38:10+09:00",
+            "price": "316",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:39:10+09:00",
+            "price": "319",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:40:10+09:00",
+            "price": "318",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:41:10+09:00",
+            "price": "319",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:42:10+09:00",
+            "price": "318",
+            "quantity": 700,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:43:10+09:00",
+            "price": "317",
+            "quantity": 800,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:44:10+09:00",
+            "price": "320",
+            "quantity": 900,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:45:10+09:00",
+            "price": "319",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:46:10+09:00",
+            "price": "320",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:47:10+09:00",
+            "price": "319",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:48:10+09:00",
+            "price": "318",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:49:10+09:00",
+            "price": "321",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:50:10+09:00",
+            "price": "320",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:51:10+09:00",
+            "price": "321",
+            "quantity": 700,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:52:10+09:00",
+            "price": "320",
+            "quantity": 800,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:53:10+09:00",
+            "price": "319",
+            "quantity": 900,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:54:10+09:00",
+            "price": "322",
+            "quantity": 100,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:55:10+09:00",
+            "price": "321",
+            "quantity": 200,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:56:10+09:00",
+            "price": "322",
+            "quantity": 300,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:57:10+09:00",
+            "price": "321",
+            "quantity": 400,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:58:10+09:00",
+            "price": "320",
+            "quantity": 500,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          },
+          {
+            "trade_time": "2026-12-09T09:59:10+09:00",
+            "price": "323",
+            "quantity": 600,
+            "aggressor_side": "unknown",
+            "sequence_id": null
+          }
+        ]
+      },
+      "field_notes": []
+    },
+    {
+      "id": "book1",
+      "kind": "order_book",
+      "instrument_id": "stock:test",
+      "source_ids": [
+        "src1"
+      ],
+      "market_time": {
+        "value": "2026-12-09T15:30:00+09:00",
+        "precision": "second",
+        "basis": "displayed",
+        "raw": "15:30:00"
+      },
+      "available_at": "2026-12-09T15:30:05+09:00",
+      "data": {
+        "session_phase": "continuous",
+        "aggregation": "price_level",
+        "coverage": "partial",
+        "best_bid_confirmed": true,
+        "best_ask_confirmed": true,
+        "bids": [
+          {
+            "price": "320",
+            "quantity": 300
+          },
+          {
+            "price": "319",
+            "quantity": 100
+          }
+        ],
+        "asks": [
+          {
+            "price": "321",
+            "quantity": 100
+          },
+          {
+            "price": "322",
+            "quantity": 300
+          }
+        ],
+        "over_quantity": 10000,
+        "under_quantity": 20000
+      },
+      "field_notes": []
+    }
+  ]
+}
