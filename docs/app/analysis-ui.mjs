@@ -1,4 +1,5 @@
 import {registry} from "./feature-registry.mjs";
+import {theoryOptions,theorySummary} from "./theory-ui-helpers.mjs";
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const labels={"bar.ohlcv":"時間足","trade.count":"約定回数","trade.turnover":"売買代金","trade.vwap":"VWAP","trade.rate":"約定頻度","price.return.simple":"単純収益率","price.return.log":"対数収益率","price.momentum":"モメンタム","price.true_range":"TR","volatility.realized":"実現変動性","volatility.return_std":"収益率標準偏差","volatility.atr":"ATR","ma.sma":"SMA","ma.ema":"EMA","ma.deviation":"移動平均乖離率","band.bollinger":"ボリンジャーバンド","oscillator.rsi":"RSI","oscillator.macd":"MACD","volume.relative":"相対出来高","price.channel":"価格チャネル","book.spread":"スプレッド","book.midpoint":"仲値","book.relative_spread":"相対スプレッド","book.imbalance":"最良気配不均衡","book.depth_imbalance":"深度別板不均衡","book.weighted_midpoint":"数量加重仲値"};
@@ -97,7 +98,7 @@ function summaryRecord(r){
  return {value,unit:latest?.unit??r.unit,latest,tail,stale,reasons,series:!!points,scope:latest?.value_scope??r.value_scope};
 }
 function resultBundle(run){
- return {derived_bundle_version:"0.1",input_packet_ref:run.input_packet_ref,settings:run.settings,requests:run.requests,results:run.results,warnings:run.warnings??[]};
+ return {derived_bundle_version:"0.1",input_packet_ref:run.input_packet_ref,settings:run.settings,requests:run.requests,results:run.results,warnings:run.warnings??[],theory_integration:run.theory_integration??null};
 }
 // Latest result only; no source packet or account data uploaded. Transaction completion is required before claiming saved.
 function archiveOperation(mode,entry){
@@ -129,7 +130,27 @@ function renderDetails(root,run){
  for(const r of results.filter(r=>r.value?.points?.length)){const d=el("details");d.append(el("summary",(labels[r.feature_id]??r.feature_id)+" · "+r.result_id+"（末尾120点）"),table(["開始","値","範囲","理由"],visible(r.value.points).map(p=>[p.start,display(p.value),p.value_scope,p.reasons.join(", ")||"—"])));root.append(d)}
  const metadata=el("details");metadata.append(el("summary","計算条件・警告・入力参照"),el("pre",JSON.stringify({settings:run.settings,warnings:run.warnings??[],input_packet_ref:run.input_packet_ref},null,2)));root.append(metadata);
 }
-function render(run){
+function renderTheory(integration,packet){
+ const panel=$("analysis-theory-output"),root=$("analysis-theory-cards"),note=$("analysis-theory-note"),held=$("analysis-theory-held");
+ panel.hidden=!integration;root.replaceChildren();held.replaceChildren();$("analysis-theory-held-details").open=false;
+ if(!integration)return;
+ const s=theorySummary(integration,packet);
+ if(!s.ok){note.textContent=s.message;return}
+ note.textContent=s.cards.length+"件の適用候補・"+s.held.length+"件の保留/不適用。 "+s.notice+(s.overlap?" 同じ観測に基づく指標は独立した証拠ではありません。":"")+(s.contrasts?" モデル間で予測方向の不一致があります。":"");
+ // Exact identity violations block the ordinary display rather than presenting untrustworthy conclusions.
+ if(!s.violations.length)for(const c of s.cards){
+  const card=el("div",undefined,"indicator-card");
+  card.append(el("div",c.title,"indicator-label"));
+  for(const v of c.values){const line=el("div",undefined,"indicator-component");line.append(el("span",v.label),el("strong",v.text));card.append(line)}
+  card.append(el("p",c.context,"indicator-time"),el("p",c.scope,"indicator-time"));
+  if(c.missing.length)card.append(el("p","保留: "+c.missing.join("、"),"indicator-time"));
+  root.append(card);
+ }
+ if(!root.children.length)root.append(el("p",s.violations.length?"整合性不一致のため表示を保留しました。":"今回の条件で表示できる理論帰結はありません。","muted"));
+ $("analysis-theory-held-details").hidden=!s.held.length;
+ for(const c of s.held)held.append(el("p",c.title+"： "+(c.status==="not_applicable"?"条件不合格":"必要情報・診断・実装が不足"),"muted"));
+}
+function render(run,packet){
  const metrics=$("analysis-metrics"),chart=$("analysis-chart"),root=$("analysis-results"),detail=$("analysis-result-details"),cards=$("analysis-cards");
  metrics.replaceChildren();chart.replaceChildren();root.replaceChildren();cards.replaceChildren();detail.open=false;
  const results=run.results,a=results.find(r=>r.feature_id==="bar.ohlcv")?.value?.aggregation;
@@ -179,6 +200,7 @@ function render(run){
  if(summaries.some(x=>x.s.stale))reasons.append(el("p","過去の計算値は現在の値ではありません。欠測を補間していません。"));
  reasons.hidden=!reasons.children.length;
  detail.ontoggle=()=>{if(detail.open&&!root.children.length)renderDetails(root,run)};
+ renderTheory(run.theory_integration,packet);
  $("analysis-output").hidden=false;
 }
 // The suggested cutoff is the end of the latest displayed second, not acquisition time.
@@ -224,6 +246,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
  function reset(){packet=null;clearResult();$("analysis").hidden=true}
  function settingsFields(){const box=$("analysis-windows");for(const [key,label,v] of windows){const l=el("label",label),input=el("input");input.id="analysis-"+key;input.type=typeof v==="number"?"number":"text";input.value=String(v);if(typeof v==="number"){input.min="1";input.max="500";input.step="1"}l.append(input);box.append(l)}}
  settingsFields();
+ $("analysis-theory-enabled").checked=true;
  function syncWorkflow(){
   const quick=$("analysis-workflow").value==="quick"&&dayOptions.length>0;
   $("analysis-manual").hidden=quick;$("analysis-day-label").hidden=!quick;$("analysis-quick-note").hidden=!quick;
@@ -237,7 +260,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
   $("analysis-default-note").textContent=suggested?"CSVの最新約定秒から探索用の基準時刻を提案しています。収録行のみの分析です。取引区間・秒時刻の扱いを確認してください。":"日付と区間は原資料に照合してください。提案は取引カレンダーの検証結果ではありません。";
   $("analysis-asof").value=packet.analysis_as_of??suggested?.asOf??"";
   $("analysis-mode").value="exploratory";$("analysis-scope").value=suggested?.scope??"covered_market_interval";
-  const book=o.kind==="order_book";$("analysis-trades").hidden=book;$("analysis-trades-advanced").hidden=book;$("analysis-windows").hidden=book;$("analysis-book").hidden=!book;$("analysis-kind").textContent=(packet.dataset_kind==="synthetic"?"架空データ":"観測データ")+" / "+(book?"注文板":"約定");
+  const book=o.kind==="order_book";$("analysis-theory-options").value="";$("analysis-theory-options").placeholder=book?'{"book_history_ids":["book1","book2"],"book_history_kind":"sampled_snapshots"}':'{"statistics_window":60,"statistics_lag":3,"statistics_train_count":40,"ar1_diagnostic_max_abs_acf":"0.3"}';$("analysis-trades").hidden=book;$("analysis-trades-advanced").hidden=book;$("analysis-windows").hidden=book;$("analysis-book").hidden=!book;$("analysis-kind").textContent=(packet.dataset_kind==="synthetic"?"架空データ":"観測データ")+" / "+(book?"注文板":"約定");
   dayOptions=quickDays(packet,o);$("analysis-day").replaceChildren();for(const d of dayOptions){const opt=el("option",d.day);opt.value=d.day;$("analysis-day").append(opt)}
   $("analysis-day").value=dayOptions[0]?.day??"";
   $("analysis-workflow").value=dayOptions.length?"quick":"manual";$("analysis-workflow").disabled=!dayOptions.length;
@@ -278,10 +301,12 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
     }
     for(const [k,,v] of windows)s[k]=typeof v==="number"?Number($("analysis-"+k).value):$("analysis-"+k).value.trim();
    }else{s.book_depth=Number($("analysis-depth").value);s.max_book_age_seconds=Number($("analysis-age").value)}
-   const token=++serial;worker=new Worker(new URL("./analysis-worker.mjs",import.meta.url),{type:"module"});$("analysis-run").disabled=true;$("analysis-cancel").disabled=false;status("計算中…（ブラウザ内）");
-   worker.onmessage=e=>{if(token!==serial)return;const run=e.data;stop();if(!run.ok){status("分析エラー: "+run.errors.map(x=>x.message??String(x)).join(" / "));return}last=run;storeRun(run);$("analysis-download").disabled=false;try{render(run);status("分析完了。"+(quick?"収録データに基づく探索分析です。":mode==="exploratory"?"探索分析です。":"時点整合性検査モードです。"))}catch(err){status("表示エラー: "+err.message)}};
+   const theory={enabled:$("analysis-theory-enabled").checked,options_text:$("analysis-theory-options").value};
+   if(theory.enabled)theoryOptions(o.kind,theory.options_text);
+   const token=++serial;worker=new Worker(new URL("./analysis-worker.mjs?v=0380",import.meta.url),{type:"module"});$("analysis-run").disabled=true;$("analysis-cancel").disabled=false;status("計算中…（ブラウザ内）");
+   worker.onmessage=e=>{if(token!==serial)return;const run=e.data;stop();if(!run.ok){status("分析エラー: "+run.errors.map(x=>x.message??String(x)).join(" / "));return}last=run;storeRun(run);$("analysis-download").disabled=false;try{render(run,packet);status((run.theory_integration?.ok===false?"指標分析完了・理論分析はエラー。":"分析完了。")+(quick?"収録データに基づく探索分析です。":mode==="exploratory"?"探索分析です。":"時点整合性検査モードです。"))}catch(err){status("表示エラー: "+err.message)}};
    worker.onerror=e=>{if(token!==serial)return;stop();status("計算処理エラー: "+e.message)};
-   worker.postMessage({packet,observationSchema:getSchema(),settings:s,requests});
+   worker.postMessage({packet,observationSchema:getSchema(),settings:s,requests,theory});
   }catch(e){stop();status("分析設定エラー: "+e.message)}
  };
  $("analysis-download").onclick=()=>{if(last)save(JSON.stringify(resultBundle(last),null,2)+"\n","invest-derived.json")};
