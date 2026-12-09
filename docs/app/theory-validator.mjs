@@ -4,15 +4,18 @@ import {and3,applicability} from "./theory-engine.mjs";
 import {rangeEvidence,bollingerExact} from "./technical-theories.mjs";
 import {statisticsReport,ar1Gate} from "./statistical-theories.mjs";
 import {stochasticReport} from "./stochastic-theories.mjs";
+import {microstructureReport} from "./microstructure-theories.mjs";
 function validateTheoryResult(r,schema,definitions,packet,featureResults,settings){
  const shape=validateDerived(r,schema);if(!shape.ok)return shape;
  const errors=[],err=(path,message)=>errors.push({path,message}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),uniq=a=>new Set(a).size===a.length;
  const s=definitions.specifications.find(x=>x.knowledge_id===r.knowledge_id&&x.variant===r.variant);
  if(!s||s.definition_version!==r.definition_version)return {ok:false,errors:[{path:"/knowledge_id",message:"UNKNOWN_DEFINITION"}]};
  const obs=packet.observations.find(o=>o.id===settings.observation_id),fs=new Map(featureResults.map(f=>[f.result_id,f]));
- if(!obs||r.result_id!=="theory:"+s.knowledge_id+":"+s.variant||r.input_packet_ref!==settings.input_packet_ref||r.instrument_id!==obs.instrument_id||r.dataset_kind!==packet.dataset_kind||r.mode!==(settings.mode??"exploratory")||r.analysis_as_of!==(settings.analysis_as_of===undefined?packet.analysis_as_of:settings.analysis_as_of)||!eq(r.source_observation_ids,[obs.id]))err("","CONTEXT_MISMATCH");
+ const microIds=["T-0006","T-0016","T-0017","T-0007","T-0031"],hasMicro=microIds.includes(r.knowledge_id)&&r.settings.microstructure_evidence!=null;
+ const expectedObs=hasMicro?(r.settings.microstructure_evidence.evidence?.observation_ids??[obs?.id]):[obs?.id];
+ if(!obs||r.result_id!=="theory:"+s.knowledge_id+":"+s.variant||r.input_packet_ref!==settings.input_packet_ref||r.instrument_id!==obs.instrument_id||r.dataset_kind!==packet.dataset_kind||r.mode!==(settings.mode??"exploratory")||r.analysis_as_of!==(settings.analysis_as_of===undefined?packet.analysis_as_of:settings.analysis_as_of)||!eq(r.source_observation_ids,expectedObs))err("","CONTEXT_MISMATCH");
  if(!uniq(r.feature_result_ids)||!uniq(featureResults.map(f=>f.result_id)))err("/feature_result_ids","DUPLICATE_FEATURE");
- for(const k of r.feature_result_ids){const f=fs.get(k);if(!f||f.input_packet_ref!==r.input_packet_ref||f.instrument_id!==r.instrument_id||!eq(f.source_observation_ids,r.source_observation_ids)||f.analysis_as_of!==r.analysis_as_of||f.dataset_kind!==r.dataset_kind||!eq(f.parameters,r.settings.bound_feature_parameters?.[k]))err("/feature_result_ids","FEATURE_CONTEXT_MISMATCH")}
+ for(const k of r.feature_result_ids){const f=fs.get(k);if(!f||f.input_packet_ref!==r.input_packet_ref||f.instrument_id!==r.instrument_id||!eq(f.source_observation_ids,[obs?.id])||f.analysis_as_of!==r.analysis_as_of||f.dataset_kind!==r.dataset_kind||!eq(f.parameters,r.settings.bound_feature_parameters?.[k]))err("/feature_result_ids","FEATURE_CONTEXT_MISMATCH")}
  const validRef=k=>r.source_observation_ids.includes(k)||r.feature_result_ids.includes(k);
  if(!uniq(r.checks.map(c=>c.check_id)))err("/checks","DUPLICATE_CHECK");
  for(const c of r.checks){if(definitions.predicate_contracts[c.predicate]?.axis!==c.axis)err("/checks","PREDICATE_AXIS_MISMATCH");if(!uniq(c.evidence_refs)||c.evidence_refs.some(k=>!validRef(k)))err("/checks","UNRESOLVED_EVIDENCE")}
@@ -40,6 +43,19 @@ function validateTheoryResult(r,schema,definitions,packet,featureResults,setting
    if(c.scope!==(["T-0013","T-0009","A-0001"].includes(r.knowledge_id)?"conditional_model":obs?.kind==="order_book"?"snapshot":r.settings.series_scope))err("/conclusions","SCOPE_MISMATCH");
   }else if(c.value!==null)err("/conclusions","UNDEFINED_NON_NULL");
  }
+ if(hasMicro){
+  try{
+   const cfg={...settings,mode:r.mode,analysis_as_of:r.analysis_as_of,series_scope:settings.series_scope??"covered_market_interval"};
+   const e=microstructureReport(r.knowledge_id,packet,obs,cfg);
+   if(!eq(e,r.settings.microstructure_evidence)||!eq(r.source_observation_ids,e.evidence?.observation_ids??[obs.id]))throw Error();
+   if(r.applicability==="candidate"){
+    if(r.knowledge_id!=="T-0006")throw Error();
+    const v=k=>r.conclusions.find(c=>c.output_id===k)?.value;
+    for(const k of ["weighted_midpoint","best_imbalance","weighted_displacement"])if(!eq(v(k),e.state==="pass"?e.evidence.snapshot[k]:null))throw Error();
+    if(e.state==="pass"&&(!eq(v("spread"),e.evidence.snapshot.spread)||!eq(v("midpoint"),e.evidence.snapshot.midpoint)))throw Error();
+   }
+  }catch{err("/settings/microstructure_evidence","MICROSTRUCTURE_EVIDENCE_MISMATCH")}
+ }else if(r.applicability==="candidate"&&microIds.includes(r.knowledge_id))err("/settings/microstructure_evidence","MICROSTRUCTURE_EVIDENCE_REQUIRED");
  if(["T-0009","T-0012","T-0022","A-0001"].includes(r.knowledge_id)&&r.settings.stochastic_evidence!=null){
   try{
    const bs=fs.get("result:bar.ohlcv")?.value?.aggregation?.bars??[],tau=Date.parse(r.analysis_as_of),ended=bs.filter(b=>b.elapsed==="ended"&&Date.parse(b.end)<=tau),target=settings.target_end===undefined?ended.at(-1):ended.find(b=>Date.parse(b.end)===Date.parse(settings.target_end));

@@ -1387,7 +1387,7 @@
     {
       "knowledge_id": "T-0006",
       "variant": "snapshot_spread",
-      "formula": "s=a−b; m=(a+b)/2; relative=s/m",
+      "formula": "s=a−b; m=(a+b)/2; relative=s/m; I_1=(q_b−q_a)/(q_b+q_a); m_w=m+(s/2)I_1",
       "inputs": [
         "同時点最良売買気配"
       ],
@@ -1408,7 +1408,7 @@
           "subject": "spread/midpoint"
         }
       ],
-      "consequence": "正常板ではs>0。相対スプレッドは無次元。",
+      "consequence": "正常板ではs>0。相対スプレッドは無次元。 数量加重仲値は最良両価格の間にある。",
       "outputs": [
         {
           "name": "spread",
@@ -1424,10 +1424,25 @@
           "name": "midpoint",
           "unit": "price",
           "kind": "scalar"
+        },
+        {
+          "name": "weighted_midpoint",
+          "unit": "price",
+          "kind": "scalar"
+        },
+        {
+          "name": "best_imbalance",
+          "unit": "1",
+          "kind": "scalar"
+        },
+        {
+          "name": "weighted_displacement",
+          "unit": "price",
+          "kind": "scalar"
         }
       ],
       "counterexample": "表示スプレッドは大口成行の実現費用を表さない。",
-      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。",
+      "method": "厳密算術を優先。近似比較は精度を明記し、境界付近は保留。 静的数量加重仲値はT-0017の動的モデルと区別する。",
       "definition_version": "0.1",
       "claim_kind": "descriptive",
       "stage": "3.6",
@@ -1447,7 +1462,17 @@
         "parameters"
       ],
       "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
-      "output_guards": {},
+      "output_guards": {
+        "weighted_midpoint": [
+          "正常最良両側の価格数量・時刻・鮮度"
+        ],
+        "best_imbalance": [
+          "正常最良両側の価格数量・時刻・鮮度"
+        ],
+        "weighted_displacement": [
+          "正常最良両側の価格数量・時刻・鮮度"
+        ]
+      },
       "limit": "実現費用や流動性の全体を意味しない。",
       "implementation": "planned",
       "validation": "not_validated"

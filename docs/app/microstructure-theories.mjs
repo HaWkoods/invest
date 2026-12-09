@@ -1,7 +1,7 @@
 import {rational,parseDecimal,rationalValue,add,sub,mul,div,compare,mean,sum} from "./arithmetic.mjs";
 const z=rational(0n),two=rational(2n),rv=rationalValue,integer=(n,l,u)=>Number.isSafeInteger(n)&&n>=l&&n<=u;
 const bad=(reason,state="unknown",evidence=null)=>({state,reason,evidence});
-const time=s=>typeof s==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(s)?Date.parse(s):NaN;
+const time=s=>typeof s==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(s)?Date.parse(s):NaN;
 const jstDay=t=>new Date(t+32400000).toISOString().slice(0,10);
 const square=x=>mul(x,x);
 function snapshot(o,cfg,history=false){
@@ -41,6 +41,7 @@ function history(packet,obs,cfg){
   const o=map.get(id);if(!o||o.kind!=="order_book"||o.instrument_id!==obs.instrument_id)return bad("HISTORY_CONTEXT_MISMATCH","fail");
   if(o.market_time.precision!=="second")return bad("SECOND_PRECISION_HISTORY_REQUIRED");
   const x=snapshot(o,cfg,true);if(x.state!=="pass")return bad(x.reason,x.state);
+  if(x.t%1000!==0)return bad("WHOLE_SECOND_HISTORY_REQUIRED");
   if(x.t<start||x.t+1000>end)return bad("HISTORY_OUTSIDE_SEGMENT","fail");
   if(rows.length&&x.t<rows.at(-1).t+1000)return bad(x.t===rows.at(-1).t?"SAME_SECOND_ORDER_UNKNOWN":"HISTORY_ORDER_INVALID",x.t===rows.at(-1).t?"unknown":"fail");
   rows.push(x);
