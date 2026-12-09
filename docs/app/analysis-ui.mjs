@@ -133,6 +133,7 @@ function renderDetails(root,run){
 function renderTheory(integration,packet){
  const panel=$("analysis-theory-output"),root=$("analysis-theory-cards"),note=$("analysis-theory-note"),held=$("analysis-theory-held");
  panel.hidden=!integration;root.replaceChildren();held.replaceChildren();$("analysis-theory-held-details").open=false;
+ $("analysis-theory-comparison").replaceChildren();$("analysis-theory-comparison").hidden=true;
  if(!integration)return;
  const s=theorySummary(integration,packet);
  if(!s.ok){note.textContent=s.message;return}
@@ -148,7 +149,8 @@ function renderTheory(integration,packet){
  }
  if(!root.children.length)root.append(el("p",s.violations.length?"整合性不一致のため表示を保留しました。":"今回の条件で表示できる理論帰結はありません。","muted"));
  $("analysis-theory-held-details").hidden=!s.held.length;
- for(const c of s.held)held.append(el("p",c.title+"： "+(c.status==="not_applicable"?"条件不合格":"必要情報・診断・実装が不足"),"muted"));
+ for(const c of s.held)held.append(el("p",c.title+"： "+(c.status==="not_applicable"?"条件不合格 — ":"保留 — ")+c.reason,"muted"));
+ if(!s.violations.length&&s.comparisons.length){const box=$("analysis-theory-comparison");box.hidden=false;for(const c of s.comparisons)box.append(el("p","共通"+c.horizon+"秒先価格MSE（"+c.count+"件・"+c.unit+"） AR(1) "+c.ar+" / OU "+c.ou+" / 直前価格基準 "+c.baseline+"。事後診断であり予測性能は未検証。","muted"))}
 }
 function render(run,packet){
  const metrics=$("analysis-metrics"),chart=$("analysis-chart"),root=$("analysis-results"),detail=$("analysis-result-details"),cards=$("analysis-cards");

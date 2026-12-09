@@ -29,18 +29,39 @@ function formatTheory(c,ins){
  if(typeof v?.decimal==="string")return (["relative_difference","deviation","relative_spread"].includes(c.output_id)?(Number(v.decimal)*100).toLocaleString("ja-JP",{maximumSignificantDigits:7})+"%":v.decimal+(unit?" "+unit:""));
  return "詳細は保存結果へ";
 }
+const important={
+ "T-0038":["vwap","relative_difference"],"T-0039":["deviation","slope"],"T-0040":["zone","rsi"],"T-0041":["crossing","histogram"],"T-0042":["position","z_score"],"T-0043":["channel_position","distance"],"T-0044":["relative_volume"],"T-0045":["modal_bins"],"T-0011":["realized_volatility","atr"],"T-0009":["half_life","conditional_mean"],"T-0013":["conditional_forecast"],"A-0001":["applicability"],"T-0006":["weighted_midpoint","best_imbalance","spread"],"T-0015":["imbalance"]
+};
+function heldReason(reasons){
+ const rules=[
+ [/THEORY_NOT_IMPLEMENTED|VARIANT_NOT_SUPPORTED/,"個別実装が未完了"],
+ [/QUEUE_POSITION|FILL_LABELS/,"注文ID・キュー位置・約定履歴が必要"],
+ [/ORDERED_BOOK_HISTORY|EVENT_COMPLETENESS|EVENT_OFI_NOT_CERTIFIED/,"板の更新履歴・完全性の確認が必要"],
+ [/STALE|BOOK_AGE|BOOK_TIME|UNKNOWN_TIME/,"板の時刻・鮮度を確認"],
+ [/NORMAL_CONFIRMED_BOOK|UNCONFIRMED_BEST|LOCKED_OR_CROSSED/,"正常な最良気配を確認"],
+ [/VERIFIED_MODEL_CONTEXT|VERIFIED_SCOPE_REQUIRED|UNKNOWN_AVAILABILITY|COVERAGE_NOT_CONFIRMED|RANGE_REQUIRES_EXPLORATORY/,"必要な収録範囲・利用可能時刻が未確認"],
+ [/INVALID_|OUTSIDE_OPEN_UNIT_INTERVAL|LIMIT_EXCEEDED/,"設定またはモデル条件が不合格"],
+ [/INSUFFICIENT|NONCONTIGUOUS|TARGET_ENDED_BAR|UNDEFINED_SAMPLE|WINDOW_NOT_CONFIRMED|ORDER_AMBIGUOUS/,"確定した連続時間足が不足"],
+ [/EXPLICIT_.*(REQUIRED|UNKNOWN)|PARAMETERS_UNKNOWN/,"必要なモデル設定が未指定"],
+ [/CALIBRAT|DIAGNOSTIC|NULL_REJECTION|PREDICTIVE_TEST/,"診断・予測検証・校正が未完了"]
+ ];
+ const joined=reasons.join(" ");
+ return rules.find(([p])=>p.test(joined))?.[1]??"必要情報・計算条件・実装が不足";
+}
 function theorySummary(integration,packet){
  if(!integration?.ok)return {ok:false,message:"理論分析を完了できませんでした。指標の結果は保持しています。詳細は保存結果をご確認ください。",cards:[],held:[]};
  const runs=integration.runs,report=integration.report,cards=[],held=[];
  for(const {run_id,run} of runs)for(const r of run.results){
   const title=labels[r.knowledge_id]??r.knowledge_id;
-  if(r.applicability!=="candidate"){held.push({run_id,id:r.knowledge_id,title,status:r.applicability,reasons:r.checks.filter(c=>c.state!=="pass").map(c=>c.reason)});continue}
-  const ins=packet.instruments.find(i=>i.id===r.instrument_id),o=packet.observations.find(x=>x.id===run.settings.observation_id),model=r.conclusions.some(c=>c.claim_kind==="conditional_model"),target=r.settings.target_end,range=r.settings.technical_evidence,ou=r.settings.stochastic_evidence?.evidence;
+  if(r.applicability!=="candidate"){held.push({run_id,id:r.knowledge_id,title,status:r.applicability,reasons:r.checks.filter(c=>c.state!=="pass").map(c=>c.reason),reason:heldReason(r.checks.filter(c=>c.state!=="pass").map(c=>c.reason))});continue}
+  const ins=packet.instruments.find(i=>i.id===r.instrument_id),o=packet.observations.find(x=>x.id===run.settings.observation_id),model=r.conclusions.some(c=>c.scope==="conditional_model"),target=r.settings.target_end,range=r.settings.technical_evidence,ou=r.settings.stochastic_evidence?.evidence;
   const context=range?.kind==="range_ticks_v1"?time(range.start)+"〜"+time(range.end)+"（終了排他的）":o?.kind==="order_book"?"板時刻 "+time(o.market_time.value):"終了足 "+time(target);
-  const values=r.conclusions.filter(c=>c.quality==="defined").map(c=>({label:names[c.output_id]??c.output_id,text:formatTheory(c,ins)}));
+  const valid=r.conclusions.filter(c=>c.quality==="defined"),preferred=(important[r.knowledge_id]??[]).map(k=>valid.find(c=>c.output_id===k)).filter(Boolean);
+  const values=(preferred.length?preferred:valid.slice(0,2)).map(c=>({label:names[c.output_id]??c.output_id,text:formatTheory(c,ins)}));
   cards.push({run_id,id:r.knowledge_id,title,context:context+" JST"+(model&&ou?.horizon_steps?" ／ "+ou.horizon_steps+"足先":""),scope:r.conclusions.some(c=>c.scope==="observed_rows")?"収録行のみ":model?"条件付きモデル・予測性能未検証":"指定観測の記述",values,missing:r.conclusions.filter(c=>c.quality!=="defined").map(c=>names[c.output_id]??c.output_id)});
  }
+ const comparisons=report.model_comparisons.filter(x=>x.loss?.state==="diagnostic_only"&&x.loss.loss).map(x=>{const l=x.loss.loss;return {count:l.labels.length,ar:l.ar1.decimal,ou:l.ou.decimal,baseline:l.last_price_baseline.decimal,unit:l.loss_unit,horizon:l.horizon_seconds}});
  const violations=report.identities.flatMap(r=>r.checks.filter(c=>c.state==="fail")),contrasts=report.model_comparisons.filter(x=>x.forecast_contrast.state==="different_direction");
- return {ok:true,cards,held,violations,contrasts:contrasts.length,overlap:report.shared_evidence.shared_observations.length>0||report.shared_evidence.shared_sources.length>0,notice:violations.length?"整合性検査で不一致。理論帰結を利用しないでください。":"適用候補は売買推奨・予測性能の確認ではありません。"};
+ return {ok:true,cards,held,comparisons,violations,contrasts:contrasts.length,overlap:report.shared_evidence.shared_observations.length>0||report.shared_evidence.shared_sources.length>0,notice:violations.length?"整合性検査で不一致。理論帰結を利用しないでください。":"適用候補は売買推奨・予測性能の確認ではありません。"};
 }
 export {theoryOptions,theoryRequests,theorySummary};
