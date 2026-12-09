@@ -1,13 +1,28 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invest | 市場分析</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="app.css"><script type="module" src="app.mjs"></script></head>
 <body><header><a href="../index.html">投資理論</a><span>Invest · 市場観測 v0.1</span><a href="../index.html">学習サイト</a></header>
-<main><p class="eyebrow">MARKET OBSERVATION</p><h1>市場分析</h1><p>画像から抽出した市場観測JSONを読み込み、形式と整合性を確認します。入力はブラウザ内で処理し、サーバー送信や永続保存は行いません。</p>
+<main><p class="eyebrow">MARKET OBSERVATION</p><h1>市場分析</h1><p>ティック・OHLCVのCSVを直接読み込み、画像由来の市場観測JSONと統合できます。形式と整合性を確認します。入力はブラウザ内で処理し、サーバー送信や永続保存は行いません。</p>
 <p class="notice">第2段階の試作です。テクニカル指標の記述計算を行います。価格予測・売買判断は行いません。検査通過は数値が真であることを保証しません。</p>
-<section><h2>1. JSON入力</h2><div class="actions"><button id="sample" type="button">入力用架空サンプル</button><button id="analysis-sample-top" type="button">分析用架空サンプル</button><label class="file">JSONファイルを選択 <input id="file" type="file" accept=".json,application/json"></label><a href="market-observation.schema.json">JSON Schema</a></div>
+<section><h2>1. 市場資料入力</h2>
+<p>CSVを主入力とし、板などCSVにない情報はJSONで追加します。複数資料の観測は別々に保持します。</p>
+<div class="analysis-settings">
+<label>銘柄コード（CSV用・東証）<input id="csv-code" placeholder="4桁の銘柄コード" maxlength="4"></label>
+<label>分足CSVの幅（秒）<input id="csv-interval" type="number" min="1" max="86400" value="60"></label>
+<label>分足CSVの表示時刻<select id="csv-role"><option value="">未指定</option><option value="start">開始時刻</option><option value="end">終了時刻</option></select></label>
+<label>OHLCVの価格調整<select id="csv-adjustment"><option value="unknown">不明</option><option value="raw">未調整</option><option value="split_adjusted">分割調整済み</option><option value="total_return_adjusted">配当込み調整済み</option></select></label>
+</div>
+<label class="file">CSV / JSONを追加（複数選択可） <input id="csv-files" type="file" multiple accept=".csv,.json,text/csv,application/json"></label>
+<p id="csv-state" role="status" aria-live="polite"></p>
+<p class="muted">CSVは東証・JST・円・株を前提に銘柄コードを確認します。UTF-8 / Shift-JIS。未対応列・不正行があれば一括追加を中止。元のCSVは保管してください。</p><div class="actions"><button id="sample" type="button">入力用架空サンプル</button><button id="analysis-sample-top" type="button">分析用架空サンプル</button><label class="file">JSONファイルを選択 <input id="file" type="file" accept=".json,application/json"></label><a href="market-observation.schema.json">JSON Schema</a></div>
 <label for="raw">市場観測JSON（v0.1）</label><textarea id="raw" rows="16" spellcheck="false" placeholder="ChatGPTから取得したJSONを貼り付け"></textarea><div class="actions"><button class="primary" id="validate" type="button" disabled>入力を検査</button><button id="format" type="button">整形</button><button id="clear" type="button">消去</button></div><p id="state" role="status" aria-live="polite">検査エンジンを読み込み中…</p></section>
 <section id="result" hidden><h2>2. 検査結果</h2><div id="issues"></div><div id="preview"></div></section>
 <section id="edit" hidden><h2>3. 読取値の訂正</h2><p>単一の値を訂正すると読取注記に変更前の値と訂正状態を記録します。元の入力は別に保存できます。</p><label for="observation">観測</label><select id="observation"></select><label for="field">項目（JSON Pointer）</label><select id="field"></select><input id="custom-field" type="text" hidden placeholder="/trades/500/price" aria-label="訂正するJSON Pointer"><label for="value">訂正後のJSON値（文字列は引用符付き、欠測は null）</label><input id="value" type="text" spellcheck="false"><div class="actions"><button id="correct" type="button">訂正・再検査</button><button id="reset" type="button">元の入力に戻す</button></div><p id="editstate" role="status"></p></section>
 <section id="export" hidden><h2>4. JSON出力</h2><div class="actions"><button id="download" type="button">検査済みJSONを保存</button><button id="original" type="button">元の入力を保存</button><button id="copy" type="button">JSONをコピー</button></div><p class="muted">警告が残る場合は、後続の分析で利用できない情報があります。元の入力と訂正版を別ファイルで管理してください。</p></section>
+<section id="quote-summary" hidden><h2>CSVから生成したクォート相当値</h2>
+<p>単一の約定観測の日別記述値です。収録の完全性は保証されません。画像の表示値を置換しません。前営業日の確定終値は推測しません。</p>
+<div class="analysis-settings"><label>約定観測<select id="quote-source"></select></label><label>対象日（JST）<select id="quote-day"></select></label><label>集計終了時刻（JST、排他的・任意）<input id="quote-cutoff" placeholder="15:30:01"></label></div>
+<p id="quote-state" role="status"></p><div id="quote-values"></div>
+</section>
 <section id="analysis" hidden>
 <div class="analysis-heading"><div><p class="eyebrow">TECHNICAL ANALYSIS</p><h2>5. テクニカル分析</h2></div><span id="analysis-kind" class="analysis-tag"></span></div>
 <p>検査済みの観測を選択して計算します。元の観測JSONとは別に派生結果を保存できます。</p>

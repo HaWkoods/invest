@@ -102,4 +102,22 @@ function combineCSV(base,imports){
  }
  return p;
 }
-export {parseCSV,detectCSV,decodeCSV,filenameCode,importCSV,combineCSV};
+function mergePackets(base,incoming){
+ if(!base)return JSON.parse(JSON.stringify(incoming));
+ if(base.dataset_kind!==incoming.dataset_kind||base.dataset_kind==="mixed")throw Error("Separate observed and synthetic packets");
+ const p=JSON.parse(JSON.stringify(base)),q=JSON.parse(JSON.stringify(incoming)),map=new Map(),sources=new Map();
+ const free=(id,used)=>{let k=id,i=1;while(used.has(k))k=id+"."+i++;used.add(k);return k};
+ const ii=new Set(p.instruments.map(x=>x.id)),ss=new Set(p.sources.map(x=>x.id)),oo=new Set(p.observations.map(x=>x.id));
+ for(const x of q.instruments){
+  const candidates=x.code&&x.venue&&x.currency&&x.quantity_unit?p.instruments.filter(y=>["code","venue","currency","quantity_unit"].every(k=>y[k]===x[k])):[];
+  if(candidates.length>1)throw Error("Ambiguous instrument identity");
+  if(candidates.length===1){const y=candidates[0];if(x.lot_size!==null&&y.lot_size!==null&&x.lot_size!==y.lot_size)throw Error("Conflicting lot size");if(y.lot_size===null)y.lot_size=x.lot_size;map.set(x.id,y.id)}
+  else{const id=free(x.id,ii);map.set(x.id,id);p.instruments.push({...x,id})}
+ }
+ for(const x of q.sources){const id=free(x.id,ss);sources.set(x.id,id);p.sources.push({...x,id})}
+ for(const x of q.observations)p.observations.push({...x,id:free(x.id,oo),instrument_id:x.instrument_id===null?null:map.get(x.instrument_id),source_ids:x.source_ids.map(i=>sources.get(i))});
+ // Different packet cutoffs are not silently reconciled.
+ if(p.analysis_as_of!==q.analysis_as_of)p.analysis_as_of=null;
+ return p;
+}
+export {parseCSV,detectCSV,decodeCSV,filenameCode,importCSV,combineCSV,mergePackets};
