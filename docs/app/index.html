@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invest | 市場分析</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="app.css?v=0262"><script type="module" src="app.mjs?v=0262"></script></head>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invest | 市場分析</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="app.css?v=0263"><script type="module" src="app.mjs?v=0263"></script></head>
 <body><header><a href="../index.html">投資理論</a><span>Invest · 市場観測 v0.1</span><a href="../index.html">学習サイト</a></header>
 <main><p class="eyebrow">MARKET OBSERVATION</p><h1>市場分析</h1><p>ティック・OHLCVのCSVを直接読み込み、画像由来の市場観測JSONと統合できます。形式と整合性を確認します。入力はブラウザ内で処理し、サーバー送信や永続保存は行いません。</p>
 <p class="notice">第2段階の試作です。テクニカル指標の記述計算を行います。価格予測・売買判断は行いません。検査通過は数値が真であることを保証しません。</p>
@@ -24,27 +24,34 @@
 </section>
 <section id="analysis" hidden>
 <div class="analysis-heading"><div><p class="eyebrow">TECHNICAL ANALYSIS</p><h2>テクニカル分析</h2></div><span id="analysis-kind" class="analysis-tag"></span></div>
-<p>CSVだけでも分析できます。観測を選択して「分析実行」を押してください。板情報のJSONは任意です。</p>
-<div class="actions"><button type="button" id="analysis-sample">分析用の架空サンプル</button><a href="derived-feature.schema.json">派生結果Schema</a></div>
+<p class="analysis-intro">対象日と時間足を選んで分析します。細かな条件は必要なときだけ変更できます。</p>
+<div class="analysis-main-controls">
+<label>分析対象<select id="analysis-observation"></select></label>
+<label>操作モード<select id="analysis-workflow"><option value="quick">かんたん分析</option><option value="manual">詳細・厳密分析</option></select></label>
+<div id="analysis-trades" class="analysis-main-controls">
+<label id="analysis-day-label">対象日（日本時間）<select id="analysis-day"></select></label>
+<label>時間足<select id="analysis-width"><option value="10">10秒足</option><option value="30">30秒足</option><option value="60" selected>1分足</option><option value="180">3分足</option><option value="300">5分足</option><option value="900">15分足</option></select></label>
+</div></div>
+<div id="analysis-quick-note" class="analysis-quick-note" hidden></div>
+<details id="analysis-advanced"><summary>詳細設定（指標・計算条件）</summary>
+<div id="analysis-manual">
 <div class="analysis-settings">
-<label>観測<select id="analysis-observation"></select></label>
-<label>分析モード<select id="analysis-mode"><option value="exploratory">探索（後日資料の記述）</option><option value="point_in_time">時点整合性検査</option></select></label>
-<label>分析基準時刻（オフセット付き日時）<input id="analysis-asof" placeholder="2026-12-09T15:31:00+09:00"></label>
+<label>分析モード<select id="analysis-mode"><option value="exploratory">探索（収録データの記述）</option><option value="point_in_time">時点整合性検査</option></select></label>
+<label>分析基準時刻（タイムゾーン付き）<input id="analysis-asof" placeholder="2026-12-09T15:31:00+09:00"></label>
 </div>
-<div id="analysis-trades">
-<div class="analysis-settings">
-<label>時間幅<select id="analysis-width"><option value="10">10秒</option><option value="30">30秒</option><option value="60" selected>1分</option><option value="180">3分</option><option value="300">5分</option><option value="900">15分</option></select></label>
-<label>対象範囲<select id="analysis-scope"><option value="covered_market_interval">完全収録を要求（既定）</option><option value="observed_rows">観測行だけの記述量（探索専用）</option></select></label>
-</div>
-<label>取引区間（1行に 開始,終了。日時はオフセット付き）<textarea id="analysis-segments" rows="3" spellcheck="false" placeholder="2026-12-09T09:00:00+09:00,2026-12-09T11:30:00+09:00"></textarea></label>
-<p id="analysis-default-note" class="muted">日付と区間は原資料に照合してください。提案は取引カレンダーの検証結果ではありません。</p>
+<div id="analysis-trades-advanced">
+<label>対象範囲<select id="analysis-scope"><option value="covered_market_interval">完全収録を要求</option><option value="observed_rows">収録行のみ（探索専用）</option></select></label>
+<label>取引区間（1行に開始,終了）<textarea id="analysis-segments" rows="3" spellcheck="false" placeholder="2026-12-09T09:00:00+09:00,2026-12-09T11:30:00+09:00"></textarea></label>
+<p id="analysis-default-note" class="muted">日付と区間は原資料に照合してください。</p>
 <label><input type="checkbox" id="analysis-confirm"> 秒切捨て時刻・指定取引区間を原資料で確認した</label>
 <label><input type="checkbox" id="analysis-full"> 元資料の coverage=full かつ、指定した全区間の全件収録を確認した</label>
+</div></div>
 <div id="analysis-windows" class="analysis-settings"></div>
-</div>
 <div id="analysis-book" hidden><div class="analysis-settings"><label>板深度<input id="analysis-depth" type="number" min="1" max="1000" value="5"></label><label>時点検査の最大板経過秒数<input id="analysis-age" type="number" min="0" step="1" value="30"></label></div></div>
-<fieldset><legend>計算する特徴量</legend><div id="analysis-features" class="analysis-feature-list"></div></fieldset>
-<div class="actions"><button id="analysis-run" type="button" class="primary">分析実行</button><button id="analysis-cancel" type="button" disabled>中止</button><button id="analysis-download" type="button" disabled>派生結果JSONを保存</button></div>
+<fieldset><legend>計算する指標</legend><div id="analysis-features" class="analysis-feature-list"></div></fieldset>
+<div class="actions"><button type="button" id="analysis-sample">分析用の架空サンプル</button><a href="derived-feature.schema.json">派生結果Schema</a></div>
+</details>
+<div class="actions"><button id="analysis-run" type="button" class="primary">分析する</button><button id="analysis-cancel" type="button" disabled>中止</button><button id="analysis-download" type="button" disabled>結果を保存</button></div>
 <p id="analysis-status" role="status" aria-live="polite"></p>
 <div id="analysis-output" hidden><div id="analysis-metrics" class="summary-grid"></div><div id="analysis-chart"></div><div id="analysis-results"></div></div>
 </section>
