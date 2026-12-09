@@ -1,6 +1,23 @@
 import {parseCSV,detectCSV,decodeCSV,filenameCode,importCSV,combineCSV,mergePackets} from "./csv-import.mjs";
 import {summarizeQuote} from "./quote-summary.mjs";
 const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+// Display-only formatting. Preserve exact underlying derived values and ambiguity.
+function quoteDisplay(key,field,result){
+ const reasons={ORDER_AMBIGUOUS:"同一時刻内の約定順序が不明",NO_OBSERVED_ROWS:"対象範囲に収録約定なし",MISSING_PRICE:"価格の欠測",MISSING_QUANTITY:"数量の欠測",UNCONFIRMED_TRADE:"約定の成立を確認できない行あり"};
+ const group=s=>String(s).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+ const price=s=>String(s)+" 円";
+ if(field.value===null){
+  const candidates=key==="first_price"?result.first_candidates:key==="last_price"?result.last_candidates:[];
+  return {value:field.reason==="ORDER_AMBIGUOUS"&&candidates.length>1?candidates.map(price).join(" / "):"—",note:field.reason==="ORDER_AMBIGUOUS"?"候補値・"+reasons.ORDER_AMBIGUOUS:reasons[field.reason]??field.reason??""};
+ }
+ if(typeof field.value==="object"){
+  // VWAP displayed to four decimal places by exact half-up rounding, without changing stored rational.
+  const n=BigInt(field.value.numerator),d=BigInt(field.value.denominator),rounded=(2n*n*10000n+d)/(2n*d),s=rounded.toString().padStart(5,"0");
+  return {value:s.slice(0,-4)+"."+s.slice(-4)+" 円",note:"表示は小数第4位まで"};
+ }
+ const v=field.value;
+ return {value:["first_price","last_price","high","low"].includes(key)?price(v):["volume","turnover","row_count"].includes(key)?group(v):String(v),note:""};
+}
 function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
  let packet=null,staged=[],selectionVersion=0,busy=false;
  const status=s=>$("csv-state").textContent=s;
@@ -22,11 +39,10 @@ function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
    const labels={first_price:"最初の約定値（始値候補）",last_price:"最後の約定値（現在値候補）",high:"収録高値",low:"収録安値",volume:"収録出来高（株）",turnover:"収録売買代金（円）",vwap:"収録VWAP（円）",row_count:"収録行数"};
    const grid=el("div");grid.className="summary-grid";
    for(const [k,v] of Object.entries(result.fields)){
-    const cell=el("div"),value=v.value===null?"—":typeof v.value==="object"?v.value.decimal:v.value;
-    cell.append(el("div",labels[k]),el("strong",value));if(v.reason)cell.append(el("p",v.reason));grid.append(cell);
+    const cell=el("div"),d=quoteDisplay(k,v,result);cell.className="quote-cell";
+    cell.append(el("div",labels[k]),el("strong",d.value));if(d.note){const p=el("p",d.note);p.className="quote-note";cell.append(p)}grid.append(cell);
    }
    root.append(grid);
-   if(result.first_candidates.length>1||result.last_candidates.length>1)root.append(el("p","最初の価格候補: "+result.first_candidates.join(", ")+" / 最後の価格候補: "+result.last_candidates.join(", ")));
    const quotes=packet.observations.filter(x=>x.kind==="quote"&&x.instrument_id===o.instrument_id&&x.market_time.value?.slice(0,10)===d);
    if(quotes.length){const h=el("details"),s=el("summary","同日付のクォート観測（集計時点・期間は要確認）");h.append(s);for(const q of quotes){h.append(el("p",q.id+" / "+q.market_time.value+" / "+(q.data.period_label??"期間不明")));const t=el("table");for(const k of ["last_price","open","high","low","volume","turnover","vwap","previous_close"]){if(!Object.hasOwn(q.data,k))continue;const tr=el("tr");tr.append(el("th",k),el("td",String(q.data[k]??"不明")));t.append(tr)}h.append(t)}root.append(h)}
    $("quote-state").textContent="観測行のみ / 完全性不明"+(result.unknown_time_rows?" / 時刻不明行 "+result.unknown_time_rows:"");
@@ -105,4 +121,4 @@ function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
  };
  return {reset,setPacket,ready};
 }
-export {initCSVInput};
+export {initCSVInput,quoteDisplay};
