@@ -40,7 +40,7 @@ const registry = [
       "trade.count"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "trade.volume_profile",
@@ -63,7 +63,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "price.return.log",
@@ -72,7 +72,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "price.momentum",
@@ -81,7 +81,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "volatility.realized",
@@ -90,7 +90,7 @@ const registry = [
       "price.return.log"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "volatility.return_std",
@@ -99,7 +99,7 @@ const registry = [
       "price.return.log"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "price.true_range",
@@ -108,7 +108,7 @@ const registry = [
       "bar.ohlcv"
     ],
     "value_kind": "scalar_series",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "volatility.atr",
@@ -198,14 +198,14 @@ const registry = [
     "definition_version": "0.1",
     "dependencies": [],
     "value_kind": "scalar",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "book.midpoint",
     "definition_version": "0.1",
     "dependencies": [],
     "value_kind": "scalar",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "book.relative_spread",
@@ -215,28 +215,28 @@ const registry = [
       "book.midpoint"
     ],
     "value_kind": "scalar",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "book.imbalance",
     "definition_version": "0.1",
     "dependencies": [],
     "value_kind": "scalar",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "book.depth_imbalance",
     "definition_version": "0.1",
     "dependencies": [],
     "value_kind": "scalar",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "book.weighted_midpoint",
     "definition_version": "0.1",
     "dependencies": [],
     "value_kind": "scalar",
-    "status": "planned"
+    "status": "implemented"
   },
   {
     "id": "series.autocorrelation",

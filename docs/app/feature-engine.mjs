@@ -1,3 +1,4 @@
+import {computeBarFeature,computeVolatility,boardContext,computeBook} from "./basic-features.mjs";
 import {registry} from "./feature-registry.mjs";
 import {validate} from "./validator.mjs";
 import {aggregateTicks} from "./tick-aggregation.mjs";
@@ -40,15 +41,24 @@ function runFeatures(packet,observationSchema,settings,requests){
  if(!Array.isArray(requests)||!requests.length)return {ok:false,errors:[{message:"INVALID_REQUEST"}],warnings:v.warnings,results:[]};
  let order;
  try{order=planFeatures(registry,requests)}catch(e){return {ok:false,errors:[{message:e.message}],warnings:v.warnings,results:[]}}
- const obs=packet.observations.find(x=>x.id===settings.observation_id&&x.kind==="trades");
- // 2.2 runs one series context only. Parameterized dependency instances and board contexts are later.
- if(!obs)return {ok:false,errors:[{message:"TRADES_OBSERVATION_REQUIRED"}],warnings:v.warnings,results:[]};
+ const obs=packet.observations.find(x=>x.id===settings.observation_id&&["trades","order_book"].includes(x.kind));
+ if(!obs)return {ok:false,errors:[{message:"TRADES_OR_BOOK_OBSERVATION_REQUIRED"}],warnings:v.warnings,results:[]};
+ if(packet.dataset_kind==="mixed")return {ok:false,errors:[{message:"MIXED_DATASET"}],warnings:v.warnings,results:[]};
+ if(order.some(id=>id.startsWith("book.")!==(obs.kind==="order_book")))return {ok:false,errors:[{message:"INCOMPATIBLE_OBSERVATION_CONTEXT"}],warnings:v.warnings,results:[]};
  const aggregate=order.includes("bar.ohlcv")?aggregateTicks(packet,settings):null;
  const ins=packet.instruments.find(x=>x.id===obs.instrument_id);
  const records=new Map(),params=copy(settings);
  params.mode=settings.mode??"exploratory";
  params.analysis_as_of=settings.analysis_as_of===undefined?packet.analysis_as_of:settings.analysis_as_of;
  const asOf=params.analysis_as_of;
+ params.series_scope=settings.series_scope??"covered_market_interval";
+ params.momentum_window=settings.momentum_window??5;
+ params.volatility_window=settings.volatility_window??20;
+ params.book_depth=settings.book_depth??5;
+ if(!["exploratory","point_in_time"].includes(params.mode)||!["covered_market_interval","observed_rows"].includes(params.series_scope)||params.mode==="point_in_time"&&params.series_scope==="observed_rows")return {ok:false,errors:[{message:"INVALID_SETTINGS"}],warnings:v.warnings,results:[]};
+ if(asOf!==null&&(typeof asOf!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(asOf)||!Number.isFinite(Date.parse(asOf))))return {ok:false,errors:[{message:"INVALID_AS_OF"}],warnings:v.warnings,results:[]};
+ const book=obs.kind==="order_book"?boardContext(obs,params,asOf):null;
+ if(!ins?.currency||!ins?.quantity_unit||!ins?.venue)return {ok:false,errors:[{message:"UNKNOWN_UNIT"}],warnings:v.warnings,results:[]};
  const keys={"trade.count":"trade_count","trade.turnover":"turnover","trade.vwap":"vwap"};
  for(const id of order){
   const n=registry.find(x=>x.id===id);
@@ -64,9 +74,16 @@ function runFeatures(packet,observationSchema,settings,requests){
    const a=dependencies[0].value.aggregation,k=keys[id];
    unit=k==="trade_count"?"trade":k==="turnover"?ins.currency:ins.currency+"/"+ins.quantity_unit;
    value=projectSeries(a,k,unit);quality="defined";scope="other";coverage="unknown";reasons=[...a.reasons];
+  }else if(id.startsWith("book.")){
+   const r=computeBook(id,book,params,ins,dependencies);value=r.value;unit=r.unit;reasons=r.reasons;quality=value===null?"undefined":"defined";scope="snapshot";coverage="not_applicable";
+  }else if(["trade.rate","price.return.simple","price.return.log","price.momentum","price.true_range"].includes(id)){
+   const r=computeBarFeature(id,aggregate,params);value=r.value;unit=r.unit;reasons=[...aggregate.reasons,...r.reasons];quality=value===null?"undefined":"defined";coverage="unknown";
+  }else if(["volatility.realized","volatility.return_std"].includes(id)){
+   const r=computeVolatility(id,dependencies[0].value,params);value=r.value;unit=r.unit;reasons=[...dependencies[0].reasons,...r.reasons];quality=value===null?"undefined":"defined";coverage="unknown";
   }else reasons=["NOT_IMPLEMENTED"];
-  const record={derived_version:"0.1",result_id:"result:"+id,feature_id:id,definition_version:n.definition_version,implementation_version:n.status==="implemented"?"0.1.0":null,instrument_id:obs.instrument_id,input_packet_ref:settings.input_packet_ref,dataset_kind:packet.dataset_kind,source_observation_ids:[obs.id],source_ids:[...obs.source_ids],dependency_result_ids:dependencies.map(x=>x.result_id),parameters:copy(params),period_start:null,period_end:null,analysis_as_of:asOf,available_at:obs.available_at,quality,value,unit,value_scope:scope,coverage,reasons:[...new Set(reasons)],assumptions:["single_trades_observation","explicit_segments","unordered_within_second"],};
+  const record={derived_version:"0.1",result_id:"result:"+id,feature_id:id,definition_version:n.definition_version,implementation_version:n.status==="implemented"?"0.2.0":null,instrument_id:obs.instrument_id,input_packet_ref:settings.input_packet_ref,dataset_kind:packet.dataset_kind,source_observation_ids:[obs.id],source_ids:[...obs.source_ids],dependency_result_ids:dependencies.map(x=>x.result_id),parameters:copy(params),period_start:null,period_end:null,analysis_as_of:asOf,available_at:obs.available_at,quality,value,unit,value_scope:scope,coverage,reasons:[...new Set(reasons)],assumptions:obs.kind==="order_book"?["single_order_book_snapshot","confirmed_price_levels"]:["single_trades_observation","explicit_segments","unordered_within_second"],};
   if(aggregate?.quality==="defined"&&n.status==="implemented"&&aggregate.bars.length){record.period_start=aggregate.bars[0].start;record.period_end=aggregate.bars.at(-1).end}
+  if(book?.ok){record.period_start=book.start;record.period_end=book.end;}
   records.set(id,record);
  }
  return {ok:true,errors:[],warnings:v.warnings,results:[...records.values()]};

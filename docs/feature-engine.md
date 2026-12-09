@@ -11,3 +11,7 @@ derived-validator.mjs は当該スキーマの使用キーワードだけを検�
 runFeatures(packet, observationSchema, settings, requests)。観測validatorを先に呼ぶ。settingsは2.1の設定に input_packet_ref（呼出元が付与する非空の原本参照）を必須とする。現段階でハッシュの自動計算・照合はせず、result_idは一回の実行内のID。単一trades観測・単一設定のみに対応し、板・日足用の独立入力コンテキストは2.3以降。bar.ohlcv、trade.count、trade.turnover、trade.vwap を接続。後3者は生成した足の値を正確な有理数へ変換し、区間ごとの欠測理由・完全性・scopeを伝播する。未定義依存は DEPENDENCY_UNAVAILABLE。okは実行計画が処理されたことのみを表し、各結果qualityを別途確認する。返却結果はvalidateDerivedで検査可能（UIへの自動接続は後続）。複数銘柄、異なる設定、履歴の統合を無断で行わない。
 ## 検査
 node scripts/test-feature-engine.mjs / node scripts/test-tick-aggregation.mjs（Node 18以降）。開発時JavaScript環境で新規32件、既存33件を同じ関数とテスト内容で通過。保存済みNodeスクリプトそのものの実行、標準Schemaバリデータとの照合、独立査読、実データ・ブラウザ・負荷検証は未実施。スキーマと実装の拡張に伴う版管理を続ける。
+
+
+## 工程2.3の拡張
+[基礎特徴量](basic-features.md) を参照。近似値型・単一板観測コンテキスト・時系列基本量を追加。上記2.2時点の記述は履歴。

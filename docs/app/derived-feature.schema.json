@@ -128,6 +128,9 @@
         },
         {
           "$ref": "#/$defs/barSeries"
+        },
+        {
+          "$ref": "#/$defs/approximation"
         }
       ]
     },
@@ -319,6 +322,9 @@
             },
             {
               "$ref": "#/$defs/rational"
+            },
+            {
+              "$ref": "#/$defs/approximation"
             }
           ]
         },
@@ -767,6 +773,34 @@
         "value_scope",
         "reasons"
       ]
+    },
+    "approximation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "number",
+        "method",
+        "error_bound"
+      ],
+      "properties": {
+        "kind": {
+          "const": "approximate"
+        },
+        "number": {
+          "type": "number"
+        },
+        "method": {
+          "enum": [
+            "binary64_log_ratio",
+            "binary64_population_std",
+            "binary64_realized_volatility"
+          ]
+        },
+        "error_bound": {
+          "type": "null"
+        }
+      }
     }
   },
   "required": [
