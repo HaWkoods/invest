@@ -9,6 +9,7 @@
 - [分析アプリ開発計画](docs/app-roadmap.md)
 - [市場特徴量の数学的形式化](docs/feature-formalization.md)
 - [市場特徴量の初期定義台帳](docs/feature-definitions.md)
+- [ティック時間足生成モジュール](docs/tick-aggregation.md)
 
 ローカル閲覧: `python -m http.server 8000 --directory docs` → http://localhost:8000/ 。ファイルを直接開かずHTTP経由で閲覧する。
 

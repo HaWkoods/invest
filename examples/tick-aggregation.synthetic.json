@@ -1,0 +1,124 @@
+{
+  "packet": {
+    "schema_version": "0.1",
+    "dataset_kind": "synthetic",
+    "analysis_as_of": "2026-12-09T15:31:00+09:00",
+    "instruments": [
+      {
+        "id": "stock:test",
+        "code": "TEST",
+        "venue": "XTKS",
+        "currency": "JPY",
+        "quantity_unit": "share",
+        "lot_size": null
+      }
+    ],
+    "sources": [
+      {
+        "id": "src1",
+        "kind": "csv",
+        "label": "架空の約定",
+        "captured_at": null,
+        "received_at": null,
+        "delay": "unknown"
+      }
+    ],
+    "observations": [
+      {
+        "id": "tr1",
+        "kind": "trades",
+        "instrument_id": "stock:test",
+        "source_ids": [
+          "src1"
+        ],
+        "market_time": {
+          "value": "2026-12-09T15:30:00+09:00",
+          "precision": "second",
+          "basis": "displayed",
+          "raw": "15:30:00"
+        },
+        "available_at": "2026-12-09T15:30:05+09:00",
+        "data": {
+          "coverage": "unknown",
+          "trades": [
+            {
+              "trade_time": "2026-12-09T09:00:01+09:00",
+              "price": "317",
+              "quantity": 100,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T09:00:01+09:00",
+              "price": "318",
+              "quantity": 200,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T09:00:20+09:00",
+              "price": "319",
+              "quantity": 300,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T09:00:50+09:00",
+              "price": "318",
+              "quantity": 100,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T09:01:00+09:00",
+              "price": "320",
+              "quantity": 50,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T09:03:00+09:00",
+              "price": "321",
+              "quantity": 20,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T12:30:00+09:00",
+              "price": "322",
+              "quantity": 10,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            },
+            {
+              "trade_time": "2026-12-09T12:31:00+09:00",
+              "price": "323",
+              "quantity": 10,
+              "aggressor_side": "unknown",
+              "sequence_id": null
+            }
+          ]
+        },
+        "field_notes": []
+      }
+    ]
+  },
+  "settings": {
+    "observation_id": "tr1",
+    "interval_seconds": 60,
+    "time_precision": "second",
+    "time_basis": "synthetic fixture: second-truncated clock",
+    "segments": [
+      {
+        "start": "2026-12-09T09:00:00+09:00",
+        "end": "2026-12-09T09:03:00+09:00",
+        "basis": "synthetic test range"
+      },
+      {
+        "start": "2026-12-09T12:30:00+09:00",
+        "end": "2026-12-09T12:31:00+09:00",
+        "basis": "synthetic test range"
+      }
+    ]
+  }
+}
