@@ -211,7 +211,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
  archiveTask(async()=>archiveState(await archive("get")));
  function storeRun(run){const entry={saved_at:new Date().toISOString(),bundle:resultBundle(run)};archiveTask(async()=>{await archive("put",entry);archiveState(entry)})}
  $("analysis-archive-download").onclick=()=>archiveTask(async()=>{const entry=await archive("get");if(entry)save(JSON.stringify(entry.bundle,null,2)+"\n","invest-derived.json");else archiveState(null)});
- $("analysis-archive-delete").onclick=()=>{if(confirm("端末内の保存済み分析を削除しますか？"))archiveTask(async()=>{await archive("delete");archiveState(null)})};
+ $("analysis-archive-delete").onclick=()=>{if(confirm("端末内の保存済み分析を削除しますか？"))return archiveTask(async()=>{await archive("delete");archiveState(null)})};
  function stop(){serial++;if(worker){worker.terminate();worker=null}$("analysis-run").disabled=!packet;$("analysis-cancel").disabled=true}
  function clearResult(){stop();last=null;$("analysis-result-details").open=false;$("analysis-result-details").ontoggle=null;$("analysis-results").replaceChildren();$("analysis-cards").replaceChildren();$("analysis-chart").replaceChildren();$("analysis-download").disabled=true;$("analysis-output").hidden=true;status("")}
  function reset(){packet=null;clearResult();$("analysis").hidden=true}
