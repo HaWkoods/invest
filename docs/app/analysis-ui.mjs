@@ -22,16 +22,18 @@ function table(headers,rows){const wrap=el("div",undefined,"scroll"),t=el("table
 function metric(root,title,value){const d=el("div");d.append(el("div",title,"muted"),el("strong",String(value)));root.append(d)}
 const NS="http://www.w3.org/2000/svg";
 function svgEl(tag,attrs={},text){const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));if(text!==undefined)e.textContent=text;return e}
+function displayEnd(points){for(let i=points.length-1;i>=0;i--)if(points[i].elapsed!=="future")return i+1;return 0}
+function visible(points){const end=displayEnd(points);return points.slice(Math.max(0,end-120),end)}
 function drawChart(root,a,results){
- const all=a.bars,shown=all.slice(-120),offset=all.length-shown.length;
+ const all=a.bars,end=displayEnd(all),shown=all.slice(Math.max(0,end-120),end),offset=end-shown.length;
  if(!shown.length){root.append(el("p","表示できる時間足がありません。"));return}
  const frame=el("div",undefined,"analysis-chart-card"),width=900,height=380,plot=780,left=45,top=20,priceH=245,volTop=285,volH=65;
  const S=svgEl("svg",{viewBox:"0 0 "+width+" "+height,role:"img","aria-label":"価格と出来高。末尾120足まで。欠測は空白。"});
  const colors={sma:"#c58b38",ema:"#2d9b87",vwap:"#608dc8",band:"#a07bc6"};
  const find=id=>results.find(r=>r.result_id==="result:"+id&&r.value?.points);
  const lines=[];
- for(const [id,name,color] of [["ma.sma","SMA",colors.sma],["ma.ema","EMA",colors.ema],["trade.vwap","VWAP",colors.vwap]]){const r=find(id);if(r)lines.push({name,color,values:r.value.points.slice(offset).map(p=>numeric(p.value))})}
- const bands=find("band.bollinger");if(bands)for(const k of ["upper","lower"])lines.push({name:"Band "+k,color:colors.band,values:bands.value.points.slice(offset).map(p=>numeric(p.value?.[k]?.value))});
+ for(const [id,name,color] of [["ma.sma","SMA",colors.sma],["ma.ema","EMA",colors.ema],["trade.vwap","VWAP",colors.vwap]]){const r=find(id);if(r)lines.push({name,color,values:r.value.points.slice(offset,end).map(p=>numeric(p.value))})}
+ const bands=find("band.bollinger");if(bands)for(const k of ["upper","lower"])lines.push({name:"Band "+k,color:colors.band,values:bands.value.points.slice(offset,end).map(p=>numeric(p.value?.[k]?.value))});
  const prices=shown.flatMap(b=>["open","high","low","close"].map(k=>numeric(b.fields[k].value))).concat(lines.flatMap(l=>l.values)).filter(x=>x!==null);
  if(!prices.length){root.append(el("p","価格が確定できません。"));return}
  let min=Math.min(...prices),max=Math.max(...prices);const pad=Math.max((max-min)*.08,.01);min-=pad;max+=pad;
@@ -59,7 +61,7 @@ function drawChart(root,a,results){
 }
 function drawIndicator(root,result,components,title){
  const all=result?.value?.points;if(!all?.length)return;
- const ps=all.slice(-120),sets=components.map(([key,color,name])=>({color,name,values:ps.map(p=>numeric(key?p.value?.[key]?.value:p.value))}));
+ const ps=visible(all),sets=components.map(([key,color,name])=>({color,name,values:ps.map(p=>numeric(key?p.value?.[key]?.value:p.value))}));
  const vs=sets.flatMap(x=>x.values).filter(x=>x!==null);
  if(!vs.length)return;
  const min0=Math.min(...vs),max0=Math.max(...vs),pad=Math.max((max0-min0)*.08,.00001),min=min0-pad,max=max0+pad;
@@ -79,11 +81,11 @@ function render(run){
   drawIndicator(chart,find("oscillator.rsi"),[[null,"#a07bc6","RSI"]],"RSI");
   drawIndicator(chart,find("oscillator.macd"),[["macd","#608dc8","MACD"],["signal","#c58b38","Signal"],["histogram","#2d9b87","Histogram"]],"MACD");
   drawIndicator(chart,find("volatility.atr"),[[null,"#608dc8","ATR"]],"ATR");
-  const d=el("details");d.append(el("summary","時間足明細（末尾120足）"),table(["開始","始値","高値","安値","終値","数量","範囲・理由"],a.bars.slice(-120).map(b=>[b.start,...["open","high","low","close","volume"].map(k=>display(b.fields[k].value)),b.coverage+" / "+[...new Set([...b.reasons,...Object.values(b.fields).flatMap(f=>f.reasons)])].join(", ")])));root.append(d);
+  const d=el("details");d.append(el("summary","時間足明細（末尾120足）"),table(["開始","始値","高値","安値","終値","数量","範囲・理由"],visible(a.bars).map(b=>[b.start,...["open","high","low","close","volume"].map(k=>display(b.fields[k].value)),b.coverage+" / "+[...new Set([...b.reasons,...Object.values(b.fields).flatMap(f=>f.reasons)])].join(", ")])));root.append(d);
  }
- const rows=results.filter(r=>r.feature_id!=="bar.ohlcv").map(r=>{const p=r.value?.points?.at(-1),v=p?p.value:r.value;return [labels[r.feature_id]??r.feature_id,r.result_id,display(v),p?.unit??r.unit??"—",p?.value_scope??r.value_scope,[...new Set([...r.reasons,...(p?.reasons??[])])].join(", ")||"—"]});
- root.append(el("h3","特徴量（系列は末尾の足）"),table(["特徴量","結果ID","値","単位","範囲","理由"],rows));
- for(const r of results.filter(r=>r.value?.points?.length)){const d=el("details");d.append(el("summary",(labels[r.feature_id]??r.feature_id)+" · "+r.result_id+"（末尾120点）"),table(["開始","値","範囲","理由"],r.value.points.slice(-120).map(p=>[p.start,display(p.value),p.value_scope,p.reasons.join(", ")||"—"])));root.append(d)}
+ const rows=results.filter(r=>r.feature_id!=="bar.ohlcv").map(r=>{const points=r.value?.points,p=points?points[displayEnd(points)-1]:null,v=points?(p?.value??null):r.value;return [labels[r.feature_id]??r.feature_id,r.result_id,display(v),p?.unit??r.unit??"—",p?.value_scope??r.value_scope,[...new Set([...r.reasons,...(p?.reasons??[])])].join(", ")||"—"]});
+ root.append(el("h3","特徴量（系列は分析基準時刻までの末尾の足）"),table(["特徴量","結果ID","値","単位","範囲","理由"],rows));
+ for(const r of results.filter(r=>r.value?.points?.length)){const d=el("details");d.append(el("summary",(labels[r.feature_id]??r.feature_id)+" · "+r.result_id+"（末尾120点）"),table(["開始","値","範囲","理由"],visible(r.value.points).map(p=>[p.start,display(p.value),p.value_scope,p.reasons.join(", ")||"—"])));root.append(d)}
  $("analysis-output").hidden=false;
 }
 function initAnalysis({getSchema,loadPacket,hasInput,save}){
@@ -137,4 +139,4 @@ function initAnalysis({getSchema,loadPacket,hasInput,save}){
  $("analysis-download").onclick=()=>{if(last)save(JSON.stringify({derived_bundle_version:"0.1",input_packet_ref:last.input_packet_ref,settings:last.settings,requests:last.requests,results:last.results},null,2)+"\n","invest-derived.json")};
  return {reset,setPacket,loadSample};
 }
-export {initAnalysis,parseSegments,display,numeric};
+export {initAnalysis,parseSegments,display,numeric,displayEnd};

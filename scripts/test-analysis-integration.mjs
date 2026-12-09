@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import * as E from "../docs/app/feature-engine.mjs";
+import * as D from "../docs/app/derived-validator.mjs";
+import * as V from "../docs/app/validator.mjs";
+import * as W from "../docs/app/window-features.mjs";
+const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
+const sample=read("../docs/app/analysis-sample.json"),os=read("../docs/app/market-observation.schema.json"),schema=read("../docs/app/derived-feature.schema.json");
+function testIntegration(E,D,V,W,sample,os,schema,assert){
+ const clone=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>assert(JSON.stringify(a)===JSON.stringify(b),JSON.stringify(a)+" != "+JSON.stringify(b));
+ let n=0;const test=(name,f)=>{try{f();n++}catch(e){throw Error(name+": "+e.message)}};
+ const seg={start:"2026-12-09T09:00:00+09:00",end:"2026-12-09T10:00:00+09:00",basis:"synthetic"};
+ const cfg={observation_id:"tr1",input_packet_ref:"synthetic:ui",interval_seconds:60,segments:[seg],coverage_ranges:[seg],time_precision:"second",time_basis:"synthetic",mode:"exploratory",series_scope:"covered_market_interval",analysis_as_of:sample.analysis_as_of};
+ const req=["bar.ohlcv","trade.vwap","ma.sma","ma.ema","oscillator.rsi","oscillator.macd","band.bollinger","volatility.atr","volume.relative","price.channel","ma.deviation"];
+ test("combined sample accepted",()=>{const v=V.validate(sample,os);assert(v.ok,JSON.stringify(v.errors))});
+ const plain=E.runFeatures(sample,os,cfg,req),compact=E.runFeatures(sample,os,{...cfg,compact_provenance:true},req);
+ test("both modes run",()=>assert(plain.ok&&compact.ok));
+ test("compact result validates",()=>{for(const r of compact.results){const v=D.validateDerived(r,schema);assert(v.ok,JSON.stringify(v.errors))}});
+ test("lossless row ranges and equal values",()=>{for(const r of compact.results){const orig=plain.results.find(x=>x.result_id===r.result_id);if(!r.value?.points)continue;for(const [i,p] of r.value.points.entries()){const q=orig.value.points[i];if(p.row_ranges){const indices=p.row_ranges.flatMap(([a,b])=>Array.from({length:b-a},(_,i)=>a+i));eq(indices,q.row_indices);eq(p.row_indices,[])}eq(p.value,q.value);eq(p.quality,q.quality)}}});
+ test("malformed ranges rejected",()=>{const r=clone(compact.results.find(x=>x.feature_id==="ma.ema"));r.value.points[20].row_ranges=[[1,3],[3,4]];eq(D.validateDerived(r,schema).ok,false)});
+ test("sample produces MACD and RSI",()=>{for(const id of ["oscillator.macd","oscillator.rsi"])assert(compact.results.find(x=>x.feature_id===id).value.points.at(-1).value!==null)});
+ test("sample board",()=>{const r=E.runFeatures(sample,os,{observation_id:"book1",input_packet_ref:"synthetic:ui",mode:"exploratory",book_depth:2},["book.spread","book.imbalance"]);assert(r.ok);eq(r.results[0].value.decimal,"1")});
+ test("range merger nonconsecutive",()=>eq(W.mergeRanges([{row_indices:[7,1,0,2]},{row_ranges:[[3,5],[9,10]]}]),[[0,5],[7,8],[9,10]]));
+ const big=clone(sample);big.observations=big.observations.slice(0,1);
+ const start=Date.parse(seg.start);big.observations[0].data.trades=Array.from({length:12000},(_,i)=>{const bar=Math.floor(i/200),s=Math.floor((i%200)*60/200);return {trade_time:new Date(start+(bar*60+s)*1000).toISOString().replace(".000Z","Z"),price:String(310+bar%10),quantity:100,aggressor_side:"unknown",sequence_id:null}});
+ let report={};
+ test("12000 row synthetic load",()=>{const time=Date.now();const r=E.runFeatures(big,os,{...cfg,compact_provenance:true},req);assert(r.ok,JSON.stringify(r.errors));for(const id of req){const x=r.results.find(y=>y.result_id==="result:"+id);assert(x?.quality==="defined",id+" "+JSON.stringify(x?.reasons));assert(D.validateDerived(x,schema).ok,id)}const a=r.results[0].value.aggregation;eq(a.accounted_row_count,12000);const ema=r.results.find(x=>x.feature_id==="ma.ema"&&x.result_id==="result:ma.ema").value.points.at(-1);eq(ema.row_ranges,[[0,12000]]);report={elapsed_ms:Date.now()-time,json_bytes:JSON.stringify(r.results).length,rows:12000,bars:a.bars.length}});
+ return {n,report};
+}
+console.log(testIntegration(E,D,V,W,sample,os,schema,assert.ok));
