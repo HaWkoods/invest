@@ -14,7 +14,7 @@ function tests(N,TV,fixture,os,ds,defs,ts,assert){
  test("three valued truth table",()=>{for(const a of ["pass","fail","unknown"])for(const b of ["pass","fail","unknown"])eq(N.and3([a,b]),a==="fail"||b==="fail"?"fail":a===b&&a==="pass"?"pass":"unknown");eq(N.and3([]),"unknown")});
  const before=JSON.stringify(p),r=run();
  test("all 35 and result validation",()=>{assert(r.ok,JSON.stringify(r.errors));eq(r.results.length,35);const v=TV.validateTheoryRun(r,ts,defs,p,cfg);assert(v.ok,JSON.stringify(v.errors.slice(0,5)))});
- test("five trade candidates",()=>eq(r.results.filter(x=>x.applicability==="candidate").map(x=>x.knowledge_id),["T-0039","T-0040","T-0041","T-0043","T-0044"]));
+ test("seven trade candidates in verified scope",()=>eq(r.results.filter(x=>x.applicability==="candidate").map(x=>x.knowledge_id),["T-0039","T-0040","T-0041","T-0042","T-0043","T-0044","T-0011"]));
  test("input unmodified",()=>eq(JSON.stringify(p),before));
  test("determinism",()=>eq(run(),r));
  test("model not invented",()=>{eq(state(r,"T-0009"),"undetermined");eq(get(r,"T-0009").model_status,"unknown");assert(get(r,"T-0009").conclusions.every(x=>x.value===null))});
