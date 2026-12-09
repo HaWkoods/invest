@@ -16,3 +16,7 @@ SMAは算術平均。EMAは最初のn点のSMAで初期化しα=2/(n+1)。ATR・
 
 ## 継続
 未実装4種: trade.volume_profile、trade.interarrival、series.autocorrelation、series.linear_slope。日足独立入力、実取引カレンダー、UI・実機検証・永続保存も後続。
+
+
+## 工程2.5の拡張
+compact_provenance=trueで元行番号を半開範囲に圧縮可能。数値・参照集合を維持し、架空12,000行で確認。詳細は [Webアプリ統合](app-integration.md)。

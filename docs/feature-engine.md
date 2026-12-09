@@ -18,3 +18,6 @@ node scripts/test-feature-engine.mjs / node scripts/test-tick-aggregation.mjs（
 
 ## 工程2.4の拡張
 [窓統計量・複合指標](window-features.md) を参照。MACDのEMA設定別実行インスタンス、構成要素別派生結果形式を追加。
+
+## 工程2.5
+[Webアプリ統合](app-integration.md)。設定・元パケットハッシュ・派生結果を保存し、観測結果と分離。row_rangesによる来歴圧縮は任意設定。
