@@ -22,3 +22,5 @@
 - [窓統計量・複合指標](docs/window-features.md)
 
 - [Webアプリ統合](docs/app-integration.md)
+
+- [第3段階の投資理論候補台帳](docs/theory-catalog.md)

@@ -427,8 +427,17 @@
       ],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Brock, Lakonishok & LeBaron (1992), Simple Technical Trading Rules and the Stochastic Properties of Stock Returns",
+          "url": "https://doi.org/10.1111/j.1540-6261.1992.tb04681.x"
+        },
+        {
+          "title": "Sullivan, Timmermann & White (1999), Data-Snooping, Technical Trading Rule Performance, and the Bootstrap",
+          "url": "https://doi.org/10.1111/0022-1082.00163"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -444,8 +453,13 @@
       ],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Andersen, Bollerslev, Diebold & Labys (2003), Modeling and Forecasting Realized Volatility",
+          "url": "https://doi.org/10.1111/1468-0262.00418"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -510,8 +524,13 @@
       ],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Bollerslev (1986), Generalized autoregressive conditional heteroskedasticity",
+          "url": "https://doi.org/10.1016/0304-4076(86)90063-1"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -543,8 +562,13 @@
       ],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Cont, Kukanov & Stoikov (2014), The Price Impact of Order Book Events",
+          "url": "https://doi.org/10.1093/jjfinec/nbt003"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -560,8 +584,13 @@
       ],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Stoikov (2018), The micro-price: a high-frequency estimator of future prices",
+          "url": "https://doi.org/10.1080/14697688.2018.1489139"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -1049,8 +1078,13 @@
       ],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Sullivan, Timmermann & White (1999), Data-Snooping, Technical Trading Rule Performance, and the Bootstrap",
+          "url": "https://doi.org/10.1111/0022-1082.00163"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -1235,8 +1269,13 @@
       "prerequisites": [],
       "relations": [],
       "status": "planned",
-      "revision": 1,
-      "references": [],
+      "revision": 2,
+      "references": [
+        {
+          "title": "Cont, Kukanov & Stoikov (2014), The Price Impact of Order Book Events",
+          "url": "https://doi.org/10.1093/jjfinec/nbt003"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     },
@@ -1251,6 +1290,202 @@
       "status": "planned",
       "revision": 1,
       "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0038",
+      "type": "T",
+      "title": "VWAPと取引価格の比較",
+      "chapter": "II",
+      "section": "II-2",
+      "prerequisites": [
+        "T-0006"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0039",
+      "type": "T",
+      "title": "移動平均と平滑化によるトレンド記述",
+      "chapter": "III",
+      "section": "III-2",
+      "prerequisites": [
+        "T-0010"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [
+        {
+          "title": "Brock, Lakonishok & LeBaron (1992), Simple Technical Trading Rules and the Stochastic Properties of Stock Returns",
+          "url": "https://doi.org/10.1111/j.1540-6261.1992.tb04681.x"
+        },
+        {
+          "title": "Lo, Mamaysky & Wang (2000), Foundations of Technical Analysis",
+          "url": "https://www.nber.org/papers/w7613"
+        },
+        {
+          "title": "Sullivan, Timmermann & White (1999), Data-Snooping, Technical Trading Rule Performance, and the Bootstrap",
+          "url": "https://doi.org/10.1111/0022-1082.00163"
+        }
+      ],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0040",
+      "type": "T",
+      "title": "RSIと上昇・下落変動の比率",
+      "chapter": "III",
+      "section": "III-2",
+      "prerequisites": [
+        "T-0039"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0041",
+      "type": "T",
+      "title": "MACDと異なる時間尺度の平滑化",
+      "chapter": "III",
+      "section": "III-2",
+      "prerequisites": [
+        "T-0039"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0042",
+      "type": "T",
+      "title": "ボリンジャーバンドと価格の標準化",
+      "chapter": "III",
+      "section": "III-3",
+      "prerequisites": [
+        "T-0011",
+        "T-0039"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0043",
+      "type": "T",
+      "title": "価格チャネルとブレイクアウトの記述",
+      "chapter": "III",
+      "section": "III-2",
+      "prerequisites": [
+        "T-0010"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [
+        {
+          "title": "Brock, Lakonishok & LeBaron (1992), Simple Technical Trading Rules and the Stochastic Properties of Stock Returns",
+          "url": "https://doi.org/10.1111/j.1540-6261.1992.tb04681.x"
+        },
+        {
+          "title": "Sullivan, Timmermann & White (1999), Data-Snooping, Technical Trading Rule Performance, and the Bootstrap",
+          "url": "https://doi.org/10.1111/0022-1082.00163"
+        }
+      ],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0044",
+      "type": "T",
+      "title": "相対出来高と取引活動の記述",
+      "chapter": "II",
+      "section": "II-2",
+      "prerequisites": [
+        "F-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0045",
+      "type": "T",
+      "title": "価格帯別出来高と経験分布",
+      "chapter": "II",
+      "section": "II-2",
+      "prerequisites": [
+        "F-0002"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0046",
+      "type": "T",
+      "title": "日中季節性と時間帯別基準化",
+      "chapter": "IV",
+      "section": "IV-1",
+      "prerequisites": [
+        "M-0004",
+        "T-0011",
+        "T-0044"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [],
+      "implementation": "not_implemented",
+      "validation": "not_validated"
+    },
+    {
+      "id": "T-0047",
+      "type": "T",
+      "title": "チャートパターンの定量化と検証",
+      "chapter": "IV",
+      "section": "IV-2",
+      "prerequisites": [
+        "T-0039",
+        "T-0043",
+        "M-0004"
+      ],
+      "relations": [],
+      "status": "planned",
+      "revision": 1,
+      "references": [
+        {
+          "title": "Lo, Mamaysky & Wang (2000), Foundations of Technical Analysis",
+          "url": "https://www.nber.org/papers/w7613"
+        },
+        {
+          "title": "Sullivan, Timmermann & White (1999), Data-Snooping, Technical Trading Rule Performance, and the Bootstrap",
+          "url": "https://doi.org/10.1111/0022-1082.00163"
+        }
+      ],
       "implementation": "not_implemented",
       "validation": "not_validated"
     }

@@ -1,0 +1,661 @@
+{
+  "version": "0.1",
+  "date": "2026-12-10",
+  "scope": "日本株単一銘柄の日中分析を優先。候補台帳であり実行可能性・収益性の認定ではない。",
+  "entries": [
+    {
+      "knowledge_id": "T-0038",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "trade.vwap",
+        "bar.ohlcv"
+      ],
+      "additional_requirements": [
+        "同一観測・同一期間の比較価格",
+        "正の集計数量"
+      ],
+      "output": "指定期間VWAPとの差・比率。足別と累積を区別。",
+      "limit": "未収録約定を含む市場VWAP、将来の回帰を意味しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0039",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "ma.sma",
+        "ma.ema",
+        "ma.deviation"
+      ],
+      "additional_requirements": [
+        "同一の連続終了足・窓設定"
+      ],
+      "output": "平滑化価格、乖離、二系列の交差・方向。",
+      "limit": "トレンドの持続・収益性は別仮説。異なる窓を一般に束縛する機構が必要。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0040",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "oscillator.rsi"
+      ],
+      "additional_requirements": [
+        "Wilder初期化・十分な連続足"
+      ],
+      "output": "上昇と下落変動の比率、指定閾値との位置。",
+      "limit": "70/30を反転確率や固定売買指示にしない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0041",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "oscillator.macd"
+      ],
+      "additional_requirements": [
+        "短期・長期・signalの窓と時刻整合"
+      ],
+      "output": "差・シグナル・交差の記述。",
+      "limit": "未定義成分・過去値を現在値として利用しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0042",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "band.bollinger",
+        "ma.sma"
+      ],
+      "additional_requirements": [
+        "同一窓・分散の定義・正の標準偏差（標準化の場合）"
+      ],
+      "output": "バンド内外・標準化乖離。",
+      "limit": "正規性・独立性を仮定せず95%区間と呼ばない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0043",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.channel",
+        "bar.ohlcv"
+      ],
+      "additional_requirements": [
+        "直前窓（現在足を除く）",
+        "比較価格の確定"
+      ],
+      "output": "過去高安に対する上抜け・下抜けの事実。",
+      "limit": "ブレイク後の利益は未検証。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0044",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "volume.relative",
+        "trade.count"
+      ],
+      "additional_requirements": [
+        "比較窓・分母正",
+        "収録範囲を区別"
+      ],
+      "output": "直前窓との数量比・活動状況。",
+      "limit": "異なる時間帯の季節性、欠測を混同しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0045",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "trade.volume_profile"
+      ],
+      "additional_requirements": [
+        "価格区間の定義、数量の完全性"
+      ],
+      "output": "価格帯別経験分布、集中価格帯。",
+      "limit": "支持抵抗や反転を自動的に保証しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0011",
+      "stage": "3.3",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "volatility.realized",
+        "volatility.return_std",
+        "volatility.atr"
+      ],
+      "additional_requirements": [
+        "固定幅連続足・同一窓"
+      ],
+      "output": "観測変動性・ATR、過去基準との差。",
+      "limit": "推定された未来分散と区別。高頻度ノイズに注意。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0047",
+      "stage": "3.3",
+      "priority": "P2",
+      "claim_kind": "hypothesis",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "bar.ohlcv"
+      ],
+      "additional_requirements": [
+        "因果的パターン抽出・閾値・事前固定規則・標本外検証"
+      ],
+      "output": "パターン候補と事後検証計画。",
+      "limit": "目視の後付け、探索バイアス、利益の保証を禁止。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0008",
+      "stage": "3.4",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.return.log",
+        "series.autocorrelation"
+      ],
+      "additional_requirements": [
+        "連続等間隔標本、独立性・分布・定常性の検討"
+      ],
+      "output": "ランダムウォーク等の帰無モデルとの比較。",
+      "limit": "非棄却は成立の証明ではない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0009",
+      "stage": "3.5",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "bar.ohlcv",
+        "series.autocorrelation"
+      ],
+      "additional_requirements": [
+        "価格または残差系列の定常性、OU/AR係数推定、残差診断"
+      ],
+      "output": "条件付き平均回帰速度・半減期（定義域内）。",
+      "limit": "乖離率やRSIのみから平均回帰を認定しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0010",
+      "stage": "3.4",
+      "priority": "P2",
+      "claim_kind": "hypothesis",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.momentum",
+        "series.linear_slope",
+        "series.autocorrelation"
+      ],
+      "additional_requirements": [
+        "予測期間・検証分割・費用込み比較"
+      ],
+      "output": "過去の傾向と将来収益との統計的関係。",
+      "limit": "価格上昇自体を予測力と同一視しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0013",
+      "stage": "3.4",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.return.log",
+        "series.autocorrelation"
+      ],
+      "additional_requirements": [
+        "AR/ARMA推定・次数選択・定常性/可逆性・残差診断"
+      ],
+      "output": "条件付き予測と誤差評価。",
+      "limit": "過学習、分布変化、欠測・区間切断。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0014",
+      "stage": "3.4",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.return.log",
+        "volatility.realized"
+      ],
+      "additional_requirements": [
+        "十分な系列・尤度・係数制約・残差診断"
+      ],
+      "output": "条件付き分散の推定・予測。",
+      "limit": "方向予測ではない。短い日中標本で無理に推定しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0012",
+      "stage": "3.5",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.return.log"
+      ],
+      "additional_requirements": [
+        "明示的事前分布・尤度・更新規則・校正"
+      ],
+      "output": "事後分布と予測分布。",
+      "limit": "根拠のない事前確率・適合確率は出さない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0002",
+      "stage": "3.4",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.return.log",
+        "volatility.realized"
+      ],
+      "additional_requirements": [
+        "変化点・レジーム推定手法、偽警報率、検出遅れ"
+      ],
+      "output": "市場状態の変化候補と不確実性。",
+      "limit": "事後平滑化状態を当時の判定として使わない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0046",
+      "stage": "3.4",
+      "priority": "P2",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "trade.count",
+        "volatility.realized",
+        "volume.relative"
+      ],
+      "additional_requirements": [
+        "複数取引日、同時刻比較、カレンダーと区間完全性"
+      ],
+      "output": "時刻別基準化活動量・変動性。",
+      "limit": "単一日の変化と日中季節性を区別。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0006",
+      "stage": "3.6",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "order_book"
+      ],
+      "feature_ids": [
+        "book.spread",
+        "book.relative_spread",
+        "book.midpoint"
+      ],
+      "additional_requirements": [
+        "正常板、最良気配、鮮度・取引段階"
+      ],
+      "output": "表示気配間隔と相対スプレッド。",
+      "limit": "実現費用や流動性の全体を意味しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0015",
+      "stage": "3.6",
+      "priority": "P1",
+      "claim_kind": "descriptive",
+      "observations": [
+        "order_book"
+      ],
+      "feature_ids": [
+        "book.imbalance",
+        "book.depth_imbalance"
+      ],
+      "additional_requirements": [
+        "同時点の両側価格水準・正数量"
+      ],
+      "output": "静的需給偏り。",
+      "limit": "動的OFI・上昇確率ではない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0017",
+      "stage": "3.6",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "order_book"
+      ],
+      "feature_ids": [
+        "book.weighted_midpoint"
+      ],
+      "additional_requirements": [
+        "時系列板・仲値遷移の推定・予測検証"
+      ],
+      "output": "数量加重仲値を基準とし、一般マイクロプライスは別推定。",
+      "limit": "単一スナップショットでは一般モデルは判定不能。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0016",
+      "stage": "3.6",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "order_book"
+      ],
+      "feature_ids": [],
+      "additional_requirements": [
+        "時系列最良気配または順序付き板更新、収録範囲、OFI実装"
+      ],
+      "output": "注文フロー不均衡・価格変化との回帰。",
+      "limit": "静止板・約定CSVのみでは復元不能。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0007",
+      "stage": "3.6",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "trades",
+        "order_book"
+      ],
+      "feature_ids": [],
+      "additional_requirements": [
+        "符号付き注文フロー、同期板履歴、回帰・識別"
+      ],
+      "output": "価格インパクトの条件付き推定。",
+      "limit": "因果関係と相関の区別、自己インパクトを推測しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0031",
+      "stage": "3.6",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "order_events",
+        "order_book"
+      ],
+      "feature_ids": [],
+      "additional_requirements": [
+        "注文優先順位、キュー、注文・取消・約定履歴"
+      ],
+      "output": "指値約定モデル。",
+      "limit": "板の数量だけから約定確率を計算しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0022",
+      "stage": "3.5",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "price.return.log"
+      ],
+      "additional_requirements": [
+        "校正済み過程、境界、時間軸、ジャンプの扱い"
+      ],
+      "output": "モデル内の初到達時刻分布。",
+      "limit": "現実の利確/損切り成功率とは異なる。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0023",
+      "stage": "4",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [],
+      "additional_requirements": [
+        "校正済み状態過程、報酬、停止条件、費用"
+      ],
+      "output": "モデル内の停止問題。",
+      "limit": "モデル誤差と執行不能を別扱い。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0001",
+      "stage": "4",
+      "priority": "P3",
+      "claim_kind": "mathematical",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "実際または明示仮定の売買価格・数量・費用"
+      ],
+      "output": "条件付き純損益・収益率。",
+      "limit": "未実行取引の実現損益と混同しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0002",
+      "stage": "5",
+      "priority": "P3",
+      "claim_kind": "mathematical",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "二値損益モデル・費用・推定根拠"
+      ],
+      "output": "損益分岐条件。",
+      "limit": "勝率の捏造禁止。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0030",
+      "stage": "5",
+      "priority": "P3",
+      "claim_kind": "model",
+      "observations": [
+        "order_book"
+      ],
+      "feature_ids": [
+        "book.spread"
+      ],
+      "additional_requirements": [
+        "注文種類・数量・手数料・約定モデル"
+      ],
+      "output": "費用を含む評価。",
+      "limit": "スプレッドだけを往復費用と断定しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0001",
+      "stage": "3.2",
+      "priority": "P2",
+      "claim_kind": "applicability",
+      "observations": [
+        "trades"
+      ],
+      "feature_ids": [
+        "series.autocorrelation"
+      ],
+      "additional_requirements": [
+        "平均回帰の推定・仮定検査と判定不能規則"
+      ],
+      "output": "平均回帰モデルの適用候補・不適用・判定不能。",
+      "limit": "非棄却と適合、予測力は別。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0003",
+      "stage": "3.7",
+      "priority": "P2",
+      "claim_kind": "applicability",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "共通時点・期間・損失関数・未使用評価"
+      ],
+      "output": "比較可能なモデルと比較不能理由。",
+      "limit": "異なる予測対象のスコアを無断合成しない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "A-0004",
+      "stage": "3.7",
+      "priority": "P2",
+      "claim_kind": "applicability",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "情報品質・モデル限界・費用の判定規則"
+      ],
+      "output": "不確実・判定不能時の保留状態。",
+      "limit": "戦略の実際の見送り条件は第4段階。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0034",
+      "stage": "6",
+      "priority": "P3",
+      "claim_kind": "method",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "時系列学習・検証・未使用評価、約定費用モデル"
+      ],
+      "output": "再現可能な検証設計。",
+      "limit": "先読みを禁止。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0035",
+      "stage": "6",
+      "priority": "P3",
+      "claim_kind": "method",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "当時の利用可能時刻・銘柄集合の履歴"
+      ],
+      "output": "先読み・生存者バイアス監査。",
+      "limit": "取得後資料を過去の意思決定情報にしない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    },
+    {
+      "knowledge_id": "T-0036",
+      "stage": "6",
+      "priority": "P3",
+      "claim_kind": "method",
+      "observations": [],
+      "feature_ids": [],
+      "additional_requirements": [
+        "候補集合・探索履歴・多重検定補正"
+      ],
+      "output": "探索バイアス・過学習の評価。",
+      "limit": "最良成績のみを根拠にしない。",
+      "implementation": "planned",
+      "validation": "not_validated"
+    }
+  ]
+}
