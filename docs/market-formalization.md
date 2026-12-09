@@ -39,3 +39,6 @@ event: category, title, published_at, effective_at, public_url 等。発表さ�
 
 ## 7. 当面の入力対象
 デイトレードのテクニカル分析を優先し、quote・order_book・trades・bars を中心に受け入れる。財務等の既存観測種別は維持し、初期分析の必須項目とはしない。観測データ契約のバージョンは本方針変更では変更しない。
+
+## 8. 派生データの形式化
+観測から時系列・特徴量を計算する仕様は [市場特徴量の数学的形式化](feature-formalization.md) に分離する。観測データと派生結果は別管理し、元のJSONを変更しない。

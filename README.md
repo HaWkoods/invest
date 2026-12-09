@@ -7,6 +7,8 @@
 - [詳細目次・知識台帳](docs/data/catalog.json)
 - [学習サイト開発仕様](docs/development.md)
 - [分析アプリ開発計画](docs/app-roadmap.md)
+- [市場特徴量の数学的形式化](docs/feature-formalization.md)
+- [市場特徴量の初期定義台帳](docs/feature-definitions.md)
 
 ローカル閲覧: `python -m http.server 8000 --directory docs` → http://localhost:8000/ 。ファイルを直接開かずHTTP経由で閲覧する。
 
