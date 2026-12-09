@@ -57,11 +57,28 @@ function drawChart(root,a,results){
  frame.append(el("h3","価格・出来高"),S,el("p","JST / 末尾 "+shown.length+" / "+all.length+" 足。破線＝始値・終値未確定、薄色＝完全収録未確認。欠測は補間しません。"));
  const legend=el("p");for(const l of lines){const sp=el("span","　"+l.name);sp.style.color=l.color;legend.append(sp)}frame.append(legend);root.append(frame);
 }
+function drawIndicator(root,result,components,title){
+ const all=result?.value?.points;if(!all?.length)return;
+ const ps=all.slice(-120),sets=components.map(([key,color,name])=>({color,name,values:ps.map(p=>numeric(key?p.value?.[key]?.value:p.value))}));
+ const vs=sets.flatMap(x=>x.values).filter(x=>x!==null);
+ if(!vs.length)return;
+ const min0=Math.min(...vs),max0=Math.max(...vs),pad=Math.max((max0-min0)*.08,.00001),min=min0-pad,max=max0+pad;
+ const svg=svgEl("svg",{viewBox:"0 0 900 150",role:"img","aria-label":title});
+ const x=i=>45+780*(i+.5)/ps.length,y=v=>10+(max-v)/(max-min)*110;
+ for(const v of [min0,(min0+max0)/2,max0])svg.append(svgEl("line",{x1:45,x2:825,y1:y(v),y2:y(v),stroke:"currentColor",opacity:.14}),svgEl("text",{x:830,y:y(v)+3,fill:"currentColor","font-size":10},v.toPrecision(5)));
+ for(const series of sets){let d="",active=false;series.values.forEach((v,i)=>{if(v===null){active=false;return}if(i&&ps[i].segment_index!==ps[i-1].segment_index)active=false;d+=(active?" L":" M")+x(i)+" "+y(v);active=true});svg.append(svgEl("path",{d,fill:"none",stroke:series.color,"stroke-width":1.7}))}
+ const card=el("div",undefined,"analysis-chart-card"),legend=el("p");for(const s of sets){const e=el("span","　"+s.name);e.style.color=s.color;legend.append(e)}
+ card.append(el("h3",title),svg,legend,el("p","末尾 "+ps.length+" 点。欠測は補間しません。"));root.append(card)
+}
 function render(run){
  const metrics=$("analysis-metrics"),chart=$("analysis-chart"),root=$("analysis-results");metrics.replaceChildren();chart.replaceChildren();root.replaceChildren();
  const results=run.results,a=results.find(r=>r.feature_id==="bar.ohlcv")?.value?.aggregation;
  metric(metrics,"計算結果",results.length);metric(metrics,"データ区分",results[0]?.dataset_kind??"—");metric(metrics,"分析モード",run.settings.mode);
  if(a){metric(metrics,"元約定行",a.source_row_count);metric(metrics,"時間足",a.bars.length);metric(metrics,"完全収録足",a.bars.filter(b=>b.coverage==="full").length);metric(metrics,"境界・未割当行",a.boundary_events.reduce((n,b)=>n+b.observed_row_count,0)+a.unassigned_rows.length);drawChart(chart,a,results);
+  const find=id=>results.find(r=>r.result_id==="result:"+id);
+  drawIndicator(chart,find("oscillator.rsi"),[[null,"#a07bc6","RSI"]],"RSI");
+  drawIndicator(chart,find("oscillator.macd"),[["macd","#608dc8","MACD"],["signal","#c58b38","Signal"],["histogram","#2d9b87","Histogram"]],"MACD");
+  drawIndicator(chart,find("volatility.atr"),[[null,"#608dc8","ATR"]],"ATR");
   const d=el("details");d.append(el("summary","時間足明細（末尾120足）"),table(["開始","始値","高値","安値","終値","数量","範囲・理由"],a.bars.slice(-120).map(b=>[b.start,...["open","high","low","close","volume"].map(k=>display(b.fields[k].value)),b.coverage+" / "+[...new Set([...b.reasons,...Object.values(b.fields).flatMap(f=>f.reasons)])].join(", ")])));root.append(d);
  }
  const rows=results.filter(r=>r.feature_id!=="bar.ohlcv").map(r=>{const p=r.value?.points?.at(-1),v=p?p.value:r.value;return [labels[r.feature_id]??r.feature_id,r.result_id,display(v),p?.unit??r.unit??"—",p?.value_scope??r.value_scope,[...new Set([...r.reasons,...(p?.reasons??[])])].join(", ")||"—"]});
@@ -70,11 +87,11 @@ function render(run){
  $("analysis-output").hidden=false;
 }
 function initAnalysis({getSchema,loadPacket,hasInput,save}){
- let packet=null,worker=null,last=null,serial=0,sample=false;
+ let packet=null,worker=null,last=null,serial=0;
  const status=s=>$("analysis-status").textContent=s;
  function stop(){serial++;if(worker){worker.terminate();worker=null}$("analysis-run").disabled=!packet;$("analysis-cancel").disabled=true}
  function clearResult(){stop();last=null;$("analysis-download").disabled=true;$("analysis-output").hidden=true;status("")}
- function reset(){packet=null;sample=false;clearResult();$("analysis").hidden=true}
+ function reset(){packet=null;clearResult();$("analysis").hidden=true}
  function settingsFields(){const box=$("analysis-windows");for(const [key,label,v] of windows){const l=el("label",label),input=el("input");input.id="analysis-"+key;input.type=typeof v==="number"?"number":"text";input.value=String(v);if(typeof v==="number"){input.min="1";input.max="500";input.step="1"}l.append(input);box.append(l)}}
  settingsFields();
  function selectObs(){clearResult();const o=packet?.observations.find(x=>x.id===$("analysis-observation").value);if(!o){$("analysis-run").disabled=true;return}
@@ -93,8 +110,8 @@ function initAnalysis({getSchema,loadPacket,hasInput,save}){
  $("analysis-observation").onchange=selectObs;
  $("analysis").addEventListener("input",e=>{if(e.target.id!=="analysis-observation")clearResult()});
  $("analysis-cancel").onclick=()=>{clearResult();status("分析を中止しました。")};
- async function loadSample(){if(hasInput()&&!confirm("架空データで現在の入力を置き換えますか？"))return;try{const r=await fetch("analysis-sample.json");if(!r.ok)throw Error(r.status);loadPacket(await r.text());if(!packet)throw Error("架空データの入力検査に失敗");sample=true;$("analysis-segments").value="2026-12-09T09:00:00+09:00,2026-12-09T10:00:00+09:00";$("analysis-confirm").checked=true;$("analysis-full").checked=true;status("架空の60分間の完全収録データ。分析実行を押してください。")}catch(e){status("サンプル読込失敗: "+e.message)}}
- $("analysis-sample").onclick=loadSample;
+ async function loadSample(){if(hasInput()&&!confirm("架空データで現在の入力を置き換えますか？"))return;try{const r=await fetch("analysis-sample.json");if(!r.ok)throw Error(r.status);loadPacket(await r.text());if(!packet)throw Error("架空データの入力検査に失敗");$("analysis-segments").value="2026-12-09T09:00:00+09:00,2026-12-09T10:00:00+09:00";$("analysis-confirm").checked=true;$("analysis-full").checked=true;status("架空の60分間の完全収録データ。分析実行を押してください。")}catch(e){status("サンプル読込失敗: "+e.message)}}
+ $("analysis-sample").onclick=loadSample;$("analysis-sample-top").onclick=loadSample;
  $("analysis-run").onclick=()=>{
   clearResult();try{
    if(!packet)throw Error("入力を検査してください");
@@ -107,7 +124,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save}){
    if(o.kind==="trades"){
     if(!$("analysis-confirm").checked)throw Error("原資料で時刻精度と取引区間を確認してください");
     if(!asOf)throw Error("分析基準時刻を指定してください");
-    s.interval_seconds=Number($("analysis-width").value);s.segments=parseSegments($("analysis-segments").value);s.coverage_ranges=$("analysis-full").checked?s.segments.map(x=>({...x,basis:"user-confirmed complete source coverage"})):[];s.series_scope=$("analysis-scope").value;s.time_precision="second";s.time_basis="user-confirmed second-truncated source";
+    s.interval_seconds=Number($("analysis-width").value);s.segments=parseSegments($("analysis-segments").value);s.coverage_ranges=$("analysis-full").checked?s.segments.map(x=>({...x,basis:"user-confirmed complete source coverage"})):[];s.series_scope=$("analysis-scope").value;s.compact_provenance=true;s.time_precision="second";s.time_basis="user-confirmed second-truncated source";
     if(mode==="point_in_time"&&s.series_scope==="observed_rows")throw Error("観測行モードは探索専用です");
     for(const [k,,v] of windows)s[k]=typeof v==="number"?Number($("analysis-"+k).value):$("analysis-"+k).value.trim();
    }else{s.book_depth=Number($("analysis-depth").value);s.max_book_age_seconds=Number($("analysis-age").value)}

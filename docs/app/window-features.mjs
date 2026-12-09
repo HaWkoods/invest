@@ -4,9 +4,20 @@ const uniq=xs=>[...new Set(xs)];
 const zero=rational(0n),one=rational(1n),R=fromRationalValue;
 const validN=(n,min=1)=>Number.isSafeInteger(n)&&n>=min&&n<=500;
 const same=(a,b)=>!!a&&a.segment_index===b.segment_index&&a.end===b.start;
+// Lossless half-open index ranges. Sorted, disjoint and non-adjacent.
+function mergeRanges(items){
+ const ranges=[];
+ for(const x of items){
+  if(x.row_ranges)ranges.push(...x.row_ranges);
+  else for(const i of x.row_indices)ranges.push([i,i+1]);
+ }
+ ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const out=[];for(const [s,e] of ranges){const p=out.at(-1);if(p&&s<=p[1])p[1]=Math.max(p[1],e);else out.push([s,e])}
+ return out;
+}
 function point(b,unit,value,reasons,used,scope){
  const coverage=used.every(x=>x.coverage==="full")?"full":used.some(x=>x.coverage==="partial")?"partial":"unknown";
- return {start:b.start,end:b.end,segment_index:b.segment_index,elapsed:b.elapsed,coverage,value_scope:scope==="observed_rows"||coverage!=="full"||used.some(x=>x.value_scope==="observed_rows")?"observed_rows":"covered_market_interval",row_indices:uniq(used.flatMap(x=>x.row_indices)).sort((a,b)=>a-b),quality:value===null?"undefined":"defined",value,reasons:uniq(reasons),unit};
+ return {start:b.start,end:b.end,segment_index:b.segment_index,elapsed:b.elapsed,coverage,value_scope:scope.name==="observed_rows"||coverage!=="full"||used.some(x=>x.value_scope==="observed_rows")?"observed_rows":"covered_market_interval",row_indices:scope.compact?[]:uniq(used.flatMap(x=>x.row_indices)).sort((a,b)=>a-b),...(scope.compact?{row_ranges:mergeRanges(used)}:{}),quality:value===null?"undefined":"defined",value,reasons:uniq(reasons),unit};
 }
 function input(b,key,a,s){
  const f=b.fields[key],reasons=[];
@@ -14,7 +25,7 @@ function input(b,key,a,s){
  if(Date.parse(b.end)-Date.parse(b.start)!==a.parameters.interval_seconds*1000)reasons.push("SHORT_TERMINAL_INTERVAL");
  if(b.coverage!=="full"&&s.series_scope!=="observed_rows")reasons.push(b.coverage==="partial"?"INCOMPLETE_COVERAGE":"UNKNOWN_COVERAGE");
  if(!f||f.value===null)reasons.push(...(f?.reasons?.length?f.reasons:["MISSING_INPUT"]));
- return point(b,key==="volume"?a.units.volume:a.units.price,reasons.length?null:rationalValue(parseDecimal(f.value)),reasons,[b],s.series_scope);
+ return point(b,key==="volume"?a.units.volume:a.units.price,reasons.length?null:rationalValue(parseDecimal(f.value)),reasons,[b],{name:s.series_scope,compact:s.compact_provenance===true});
 }
 function guarded(b,unit,used,n,scope,fn){
  const reasons=[];
@@ -32,7 +43,7 @@ function smooth(ps,n,alpha,unit,scope){
   const p=ps[i];
   if(!same(ps[i-1],p)){run=[];state=null}
   if(p.quality!=="defined"){run=[];state=null;out.push(point(p,unit,null,["DEPENDENCY_UNAVAILABLE",...p.reasons],[p],scope));continue}
-  run.push(p);budget+=run.reduce((v,x)=>v+x.row_indices.length,0);
+  run.push(p);budget+=run.reduce((v,x)=>v+(x.row_ranges?.length??x.row_indices.length),0);
   if(run.length>2000||budget>2000000)throw Error("CAPACITY_LIMIT");
   if(run.length<n){out.push(point(p,unit,null,["INSUFFICIENT_HISTORY"],run,scope));continue}
   const x=R(p.value);
@@ -53,13 +64,13 @@ function bundle(p,components,unit,scope){
  return point(p,unit,used.some(x=>x.quality==="defined")?Object.fromEntries(entries.map(([k,x])=>[k,{value:x.value,quality:x.quality,reasons:x.reasons}])):null,uniq(used.flatMap(x=>x.reasons)),used,scope);
 }
 function computeWindow(id,a,s,deps){
- const bs=a.bars,scope=s.series_scope,price=a.units.price;
+ const bs=a.bars,scope={name:s.series_scope,compact:s.compact_provenance===true},price=a.units.price;
  const unit=id==="oscillator.rsi"?"percent":["volume.relative","ma.deviation"].includes(id)?"1":price;
  const fail=reason=>({value:null,unit,reasons:[reason]});
  const n=({"ma.sma":s.sma_window,"ma.deviation":s.sma_window,"band.bollinger":s.sma_window,"ma.ema":s.ema_window,"volatility.atr":s.atr_window,"oscillator.rsi":s.rsi_window,"volume.relative":s.volume_window,"price.channel":s.channel_window})[id];
  if(id!=="oscillator.macd"&&!validN(n,id==="band.bollinger"?2:1))return fail("INVALID_WINDOW");
  if(id==="oscillator.macd"&&(!validN(s.macd_fast)||!validN(s.macd_slow)||!validN(s.macd_signal)||s.macd_fast>=s.macd_slow))return fail("INVALID_WINDOW");
- if(Math.max(bs.length,a.source_row_count)*Math.max(1,n??s.macd_slow)>2000000)return fail("CAPACITY_LIMIT");
+ if(Math.max(bs.length,scope.compact?bs.reduce((v,b)=>v+mergeRanges([b]).length,0):a.source_row_count)*Math.max(1,n??s.macd_slow)>2000000)return fail("CAPACITY_LIMIT");
  const close=()=>bs.map(b=>input(b,"close",a,s));
  let points,kind="scalar_series";
  try{
@@ -105,6 +116,6 @@ function computeWindow(id,a,s,deps){
    kind="structured_series";points=bs.map((p,i)=>bundle(p,{upper:prior(hs,i,p,(x,y)=>compare(x,y)>=0?x:y),lower:prior(ls,i,p,(x,y)=>compare(x,y)<=0?x:y)},unit,scope));
   }else return fail("NOT_IMPLEMENTED");
  }catch(e){return fail(e.message==="CAPACITY_LIMIT"?"CAPACITY_LIMIT":e.message==="INVALID_DECIMAL"?"INVALID_MULTIPLIER":"INVALID_VALUE")}
- return {value:{kind,points},unit,reasons:scope==="observed_rows"?["OBSERVED_ROWS_ONLY"]:[]};
+ return {value:{kind,points},unit,reasons:scope.name==="observed_rows"?["OBSERVED_ROWS_ONLY"]:[]};
 }
-export {computeWindow};
+export {computeWindow,mergeRanges};

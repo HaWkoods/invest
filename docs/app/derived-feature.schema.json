@@ -336,6 +336,16 @@
         },
         "unit": {
           "type": "string"
+        },
+        "row_ranges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       },
       "allOf": [
@@ -990,6 +1000,16 @@
         },
         "unit": {
           "type": "string"
+        },
+        "row_ranges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       },
       "allOf": [

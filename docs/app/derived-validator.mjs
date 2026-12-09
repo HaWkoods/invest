@@ -48,7 +48,13 @@ function validateDerived(record,schema){
   for(const x of [...a.bars,...a.boundary_events])if(x.observed_row_count!==x.row_indices.length)errors.push({path:"/value/aggregation",message:"ROW_COUNT"});
   if(a.instrument_id!==record.instrument_id||a.input_packet_ref!==record.input_packet_ref||a.dataset_kind!==record.dataset_kind)errors.push({path:"/value/aggregation",message:"PROVENANCE_MISMATCH"});
  }
- if(["scalar_series","structured_series"].includes(record.value?.kind))for(const [i,p] of record.value.points.entries())if(Date.parse(p.start)>=Date.parse(p.end))errors.push({path:"/value/points/"+i,message:"INVALID_PERIOD"});
+ if(["scalar_series","structured_series"].includes(record.value?.kind))for(const [i,p] of record.value.points.entries()){
+  const path="/value/points/"+i;
+  if(Date.parse(p.start)>=Date.parse(p.end))errors.push({path,message:"INVALID_PERIOD"});
+  if(Object.hasOwn(p,"row_ranges")){
+   if(p.row_indices.length||p.row_ranges.some((r,j)=>r.length!==2||!r.every(Number.isSafeInteger)||r[0]<0||r[0]>=r[1]||j>0&&p.row_ranges[j-1][1]>=r[0]))errors.push({path,message:"INVALID_ROW_RANGES"});
+  }
+ }
  return {ok:!errors.length,errors};
 }
 export {validateDerived};
