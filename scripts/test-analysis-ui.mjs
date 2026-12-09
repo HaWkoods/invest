@@ -69,6 +69,12 @@ async function smoke(source,registry,sample,html,app,assert,theoryOptions,theory
  test("identity violation hides candidate cards",()=>{const x=JSON.parse(JSON.stringify(dummy));x.report.identities=[{checks:[{state:"fail"}]}];nodes["analysis-run"].onclick();active.onmessage({data:{...base,theory_integration:x}});assert(nodes["analysis-theory-note"].textContent.includes("不一致"));assert(nodes["analysis-theory-cards"].children[0].tag==="p")});
  test("theory failure preserves indicator export",()=>{nodes["analysis-run"].onclick();active.onmessage({data:{...base,theory_integration:{ok:false,errors:[{message:"fixture error"}]}}});assert(!nodes["analysis-download"].disabled&&nodes["analysis-status"].textContent.includes("理論分析はエラー"));nodes["analysis-download"].onclick();assert(JSON.parse(saved.text).theory_integration.ok===false)});
  test("disabled theory panel hidden",()=>{nodes["analysis-run"].onclick();active.onmessage({data:base});assert(nodes["analysis-theory-output"].hidden)});
+ const share={kind:"strategy_analysis_input",strategy_analysis_version:"0.1",dataset_kind:"synthetic"};
+ test("current share export",()=>{nodes["analysis-run"].onclick();active.onmessage({data:{...base,strategy_export:share}});assert(!nodes["analysis-share"].disabled);nodes["analysis-share"].onclick();assert(saved.name==="invest-strategy-analysis.json"&&JSON.parse(saved.text).kind==="strategy_analysis_input")});
+ await nodes["analysis-archive-share"].onclick();
+ test("archive share export",()=>{assert(stored.bundle.strategy_export.kind==="strategy_analysis_input"&&saved.name==="invest-strategy-analysis.json")});
+ test("reset prevents stale share",()=>{ctl.reset();assert(nodes["analysis-share"].disabled)});
+ test("share failure retains detailed export",()=>{ctl.setPacket(csv);nodes["analysis-run"].onclick();active.onmessage({data:{...base,strategy_export_error:"fixture"}});assert(nodes["analysis-share"].disabled&&!nodes["analysis-download"].disabled&&nodes["analysis-share-state"].textContent.includes("失敗"))});
  return n;
 }
 console.log("OK "+await smoke(read("analysis-ui.mjs"),registry,JSON.parse(read("analysis-sample.json")),read("index.html"),read("app.mjs"),assert.ok,theoryOptions,theorySummary)+" mock UI tests");
