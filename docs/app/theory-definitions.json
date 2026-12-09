@@ -134,7 +134,7 @@
       "conditions": [
         {
           "predicate": "defined",
-          "subject": "指定期間VWAPと比較価格"
+          "subject": "指定期間VWAP"
         },
         {
           "predicate": "positive",
@@ -142,7 +142,7 @@
         },
         {
           "predicate": "precision",
-          "subject": "PとWの比較"
+          "subject": "厳密期間VWAP"
         }
       ],
       "consequence": "ρの符号はPとWの大小に一致する。正数量なら min p_i≤W≤max p_i。",
@@ -164,7 +164,7 @@
         }
       ],
       "counterexample": "Wより下でも価格が下落し続ける経路は存在する。",
-      "method": "期間VWAPはquote-summary相当の新規派生契約が必要。足別trade.vwapを累積値に流用しない。",
+      "method": "期間内の全対象収録行を厳密有理数で集計。最後の表示秒の価格が一意でない場合もVWAPは保持し、差・比率のみ保留。期間の比較価格は同一期間の最後の収録価格。",
       "definition_version": "0.1",
       "claim_kind": "descriptive",
       "stage": "3.3",
@@ -183,7 +183,14 @@
         "parameters"
       ],
       "scope_policy": "exploratory_observed_rows_allowed_or_verified_scope",
-      "output_guards": {},
+      "output_guards": {
+        "difference": [
+          "期間内の最後の表示秒の価格が一意"
+        ],
+        "relative_difference": [
+          "期間内の最後の表示秒の価格が一意"
+        ]
+      },
       "limit": "未収録約定を含む市場VWAP、将来の回帰を意味しない。",
       "implementation": "planned",
       "validation": "not_validated"

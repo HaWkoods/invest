@@ -1,6 +1,13 @@
 import {rational,parseDecimal,rationalValue,add,sub,mul,div,compare,mean} from "./arithmetic.mjs";
 const zero=rational(0n),rv=rationalValue;
-const time=s=>typeof s==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(s)?Date.parse(s):NaN;
+const time=s=>{
+ if(typeof s!=="string")return NaN;
+ const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(Z|[+-]\d\d:\d\d)$/.exec(s);
+ if(!m)return NaN;
+ const y=+m[1],mo=+m[2],d=+m[3],leap=y%4===0&&(y%100!==0||y%400===0);
+ if(mo<1||mo>12||d<1||d>[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][mo-1]||+m[4]>23||+m[5]>59||+m[6]>59||m[7]!=="Z"&&(+m[7].slice(1,3)>23||+m[7].slice(4)>59))return NaN;
+ return Date.parse(s);
+};
 // Half-open integer-second range, single JST day. No assumption of full-market coverage.
 // In this initial version only explicitly exploratory observed-row ranges are supported.
 function rangeEvidence(obs,start,end,asOf,cfg,profile=false){
@@ -13,8 +20,8 @@ function rangeEvidence(obs,start,end,asOf,cfg,profile=false){
  if(cfg.time_precision!=="second"||typeof cfg.time_basis!=="string"||!cfg.time_basis.trim())return fail("unknown","TIME_PRECISION_REQUIRED");
  let step=null;
  if(profile){try{step=parseDecimal(cfg.profile_bin_width??"1");if(compare(step,zero)<=0)return fail("fail","INVALID_BIN_WIDTH")}catch{return fail("fail","INVALID_BIN_WIDTH")}}
- const notes=obs.field_notes??[],flag=path=>notes.some(n=>(path===n.path||path.startsWith(n.path+"/"))&&!["transcribed","user_corrected"].includes(n.status));
- const rows=[],unknown=[];let total=zero,turnover=zero,lastTime=-Infinity,lastPrices=[];
+ const notes=new Set((obs.field_notes??[]).filter(n=>!["transcribed","user_corrected"].includes(n.status)).map(n=>n.path)),flag=path=>{const parts=path.split("/");return parts.some((_,i)=>notes.has(parts.slice(0,i+1).join("/")))};
+ const rows=[],unknown=[];let total=zero,turnover=zero,lastTime=-Infinity,lastPrices=new Map();
  const bins=new Map();
  for(const [i,r] of (obs.data.trades??[]).entries()){
   const path="/trades/"+i,t=time(r.trade_time);
@@ -23,13 +30,13 @@ function rangeEvidence(obs,start,end,asOf,cfg,profile=false){
   if(flag(path+"/price")||flag(path+"/quantity")||!Number.isSafeInteger(r.quantity)||r.quantity<=0)return fail("unknown","RANGE_PRICE_OR_QUANTITY_MISSING");
   let p;try{p=parseDecimal(r.price);if(p.n<=0n)throw Error()}catch{return fail("unknown","RANGE_PRICE_OR_QUANTITY_MISSING")}
   const q=rational(BigInt(r.quantity));rows.push(i);total=add(total,q);turnover=add(turnover,mul(p,q));
-  if(t>lastTime){lastTime=t;lastPrices=[p]}else if(t===lastTime&&!lastPrices.some(x=>compare(x,p)===0))lastPrices.push(p);
+  if(t>lastTime){lastTime=t;lastPrices=new Map()}if(t===lastTime)lastPrices.set(p.n+"/"+p.d,p);
   if(profile){const k=div(p,step),index=k.n/k.d,key=index.toString();bins.set(key,add(bins.get(key)??zero,q));if(bins.size>10000)return fail("unknown","PROFILE_CAPACITY_LIMIT")}
  }
  if(unknown.length)return fail("unknown","UNKNOWN_ROW_TIME");
  if(!rows.length)return fail("unknown","NO_OBSERVED_ROWS");
- const evidence={kind:"range_ticks_v1",observation_id:obs.id,start,end,cutoff:asOf,row_indices:rows,quantity:rv(total),turnover:rv(turnover),last_candidates:lastPrices.map(x=>rv(x)),last_time:new Date(lastTime).toISOString(),scope:"observed_rows",bin_width:step?rv(step):null};
- const result={state:"pass",reason:"OBSERVED_RANGE_ROWS",evidence,total,vwap:div(turnover,total),last:lastPrices.length===1?lastPrices[0]:null};
+ const evidence={kind:"range_ticks_v1",observation_id:obs.id,start,end,cutoff:asOf,row_indices:rows,quantity:rv(total),turnover:rv(turnover),last_candidates:[...lastPrices.values()].sort(compare).map(x=>rv(x)),last_time:new Date(lastTime).toISOString(),scope:"observed_rows",bin_width:step?rv(step):null};
+ const result={state:"pass",reason:"OBSERVED_RANGE_ROWS",evidence,total,vwap:div(turnover,total),last:lastPrices.size===1?[...lastPrices.values()][0]:null};
  if(profile){
   const ordered=[...bins].sort((a,b)=>BigInt(a[0])<BigInt(b[0])?-1:1),max=ordered.reduce((m,x)=>compare(x[1],m)>0?x[1]:m,zero);
   result.profile={kind:"volume_distribution",bins:ordered.map(([i,q])=>({lower:rv(mul(rational(BigInt(i)),step)),upper:rv(mul(rational(BigInt(i)+1n),step)),quantity:rv(q),mass:rv(div(q,total))})),total_quantity:rv(total)};

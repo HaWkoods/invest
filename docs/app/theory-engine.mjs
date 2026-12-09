@@ -116,7 +116,7 @@ function runTheories(packet,observationSchema,derivedSchema,definitions,settings
    const reason=(f,p)=>unique([...(f?.reasons??[]),...(p?.reasons??[])]).filter(x=>!(mode==="exploratory"&&obs.kind==="trades"&&x==="UNAVAILABLE_AS_OF"));
    if(id==="T-0038"||id==="T-0045"){
     const a=resolve("bar.ohlcv");
-    const start=config.range_start??target?.start,end=config.range_end??target?.end;
+    const end=config.range_end??target?.end;
     // Range default is from selected segment start, through target bar end (exclusive).
     const from=config.range_start??a?.value?.aggregation?.bars?.find(v=>v.segment_index===target?.segment_index)?.start;
     const e=rangeEvidence(obs,from,end,asOf,config,id==="T-0045");technicalEvidence=e.evidence;
@@ -126,8 +126,9 @@ function runTheories(packet,observationSchema,derivedSchema,definitions,settings
     positive(e.total??null,"期間数量和");
     if(id==="T-0038"){
      const w=e.vwap??null,p=e.last??null;
-     need("期間VWAPと最終収録価格",[w,p],[]);positive(w,"VWAP");precise(!!w&&!!p,"期間価格比較");
-     if(w&&p){recordOut("vwap",rv(w),priceUnit,[obs.id]);recordOut("difference",rv(sub(p,w)),priceUnit,[obs.id]);recordOut("relative_difference",rv(sub(div(p,w),rational(1n))),"1",[obs.id])}
+     need("期間VWAP",[w],[]);positive(w,"VWAP");precise(!!w,"厳密期間VWAP");
+     if(w)recordOut("vwap",rv(w),priceUnit,[obs.id]);
+     if(w&&p){recordOut("difference",rv(sub(p,w)),priceUnit,[obs.id]);recordOut("relative_difference",rv(sub(div(p,w),rational(1n))),"1",[obs.id])}
     }else if(e.state==="pass"){
      recordOut("volume_profile",e.profile,"1",[obs.id]);recordOut("modal_bins",e.modal,priceUnit,[obs.id]);
     }

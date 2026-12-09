@@ -1,6 +1,7 @@
 import {validateDerived} from "./derived-validator.mjs";
-import {fromRationalValue,compare,add,rational,sub,div} from "./arithmetic.mjs";
+import {fromRationalValue,compare,add,rational,sub,div,parseDecimal,rationalValue} from "./arithmetic.mjs";
 import {and3,applicability} from "./theory-engine.mjs";
+import {rangeEvidence,bollingerExact} from "./technical-theories.mjs";
 function validateTheoryResult(r,schema,definitions,packet,featureResults,settings){
  const shape=validateDerived(r,schema);if(!shape.ok)return shape;
  const errors=[],err=(path,message)=>errors.push({path,message}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),uniq=a=>new Set(a).size===a.length;
@@ -35,6 +36,32 @@ function validateTheoryResult(r,schema,definitions,packet,featureResults,setting
    if(c.unit!==unit)err("/conclusions","UNIT_MISMATCH");
    if(c.scope!==(obs?.kind==="order_book"?"snapshot":r.settings.series_scope))err("/conclusions","SCOPE_MISMATCH");
   }else if(c.value!==null)err("/conclusions","UNDEFINED_NON_NULL");
+ }
+ if(r.applicability==="candidate"&&["T-0038","T-0045","T-0042","T-0011"].includes(r.knowledge_id)){
+  try{
+   const val=k=>r.conclusions.find(c=>c.output_id===k)?.value;
+   const e=r.settings.technical_evidence, cfg={...settings,mode:r.mode,series_scope:r.settings.series_scope},bar=fs.get("result:bar.ohlcv");
+   const bs=bar?.value?.aggregation?.bars??[],target=bs.find(b=>b.start===r.settings.target_start&&b.end===r.settings.target_end);
+   if(r.knowledge_id==="T-0038"||r.knowledge_id==="T-0045"){
+    const from=settings.range_start??bs.find(b=>b.segment_index===target?.segment_index)?.start,end=settings.range_end??target?.end;
+    const x=rangeEvidence(obs,from,end,r.analysis_as_of,cfg,r.knowledge_id==="T-0045");
+    if(x.state!=="pass"||!eq(e,x.evidence))throw Error();
+    if(r.knowledge_id==="T-0045"){if(!eq(val("volume_profile"),x.profile)||!eq(val("modal_bins"),x.modal))throw Error()}
+    else{
+     if(compare(fromRationalValue(val("vwap")),x.vwap)!==0)throw Error();
+     if(x.last){if(compare(fromRationalValue(val("difference")),sub(x.last,x.vwap))!==0||compare(fromRationalValue(val("relative_difference")),sub(div(x.last,x.vwap),rational(1n)))!==0)throw Error()}
+     else if(val("difference")!==null||val("relative_difference")!==null)throw Error();
+    }
+   }else if(r.knowledge_id==="T-0042"){
+    const f=fs.get("result:ma.sma"),x=bollingerExact(bs,target,f.parameters.sma_window,parseDecimal(settings.bollinger_k??"2"),cfg.series_scope,settings.interval_seconds);
+    if(!x||!eq(e,x.evidence)||val("position")!==x.position||!eq(val("z_score"),x.z?rationalValue(x.z):null)||!eq(val("band_width"),x.width?rationalValue(x.width):null))throw Error();
+   }else{
+    for(const [id,k] of [["volatility.realized","realized_volatility"],["volatility.atr","atr"]]){
+     const f=fs.get("result:"+id),p=f?.value?.points?.find(x=>x.start===r.settings.target_start&&x.end===r.settings.target_end);
+     if(val(k)!==null&&(!p||p.elapsed!=="ended"||p.quality!=="defined"||!eq(val(k),p.value)))throw Error();
+    }
+   }
+  }catch{err("/settings/technical_evidence","TECHNICAL_EVIDENCE_MISMATCH")}
  }
  if(r.applicability==="candidate"&&!r.conclusions.some(c=>c.quality==="defined"))err("/conclusions","EMPTY_CANDIDATE");
  return {ok:!errors.length,errors};
