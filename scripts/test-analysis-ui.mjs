@@ -26,6 +26,16 @@ function smoke(source,registry,sample,html,app,assert){
  test("cutoff",()=>assert(api.displayEnd([{elapsed:"ended"},{elapsed:"ongoing"},{elapsed:"future"}])===2));
  test("approximate label",()=>assert(api.display({kind:"approximate",number:.2}).startsWith("≈")));
  test("invalid session",()=>{let bad=false;try{api.parseSegments("2026-12-09,2026-12-10")}catch{bad=true}assert(bad)});
+
+ const csv=JSON.parse(JSON.stringify(sample));csv.dataset_kind="observed";csv.analysis_as_of=null;csv.observations=csv.observations.filter(o=>o.kind==="trades");csv.sources.forEach(s=>{s.kind="csv"});
+ csv.observations[0].available_at=null;csv.observations[0].data.coverage="unknown";
+ const o=csv.observations[0];o.data.trades.push({...o.data.trades[0],trade_time:"2026-12-08T09:00:01+09:00"});
+ test("quick workflow by default",()=>{ctl.setPacket(csv);assert(nodes["analysis-workflow"].value==="quick"&&!nodes["analysis-workflow"].disabled);assert(nodes["analysis-manual"].hidden&&!nodes["analysis-advanced"].open);assert(nodes["analysis-day"].value==="2026-12-09");assert(nodes["analysis-quick-note"].textContent.includes("未確認"))});
+ test("quick run without confirmation",()=>{assert(!nodes["analysis-confirm"].checked);nodes["analysis-run"].onclick();assert(posted.settings.workflow==="quick",nodes["analysis-status"].textContent);assert(posted.settings.mode==="exploratory"&&posted.settings.series_scope==="observed_rows"&&posted.settings.coverage_ranges.length===0);assert(posted.settings.time_basis.includes("assumption")&&posted.settings.segments.every(s=>s.basis.includes("unverified")));assert(o.available_at===null&&csv.analysis_as_of===null)});
+ test("date choice changes time range and cutoff",()=>{nodes["analysis-day"].value="2026-12-08";nodes["analysis-day"].onchange();nodes["analysis-run"].onclick();assert(posted.settings.analysis_as_of==="2026-12-08T00:00:02Z");assert(posted.settings.segments.every(s=>s.start.startsWith("2026-12-08")))});
+ test("manual mode retains original confirmation",()=>{nodes["analysis-workflow"].value="manual";nodes["analysis-workflow"].onchange();assert(nodes["analysis-advanced"].open&&!nodes["analysis-manual"].hidden);nodes["analysis-run"].onclick();assert(nodes["analysis-status"].textContent.includes("確認"))});
+ test("uncertain time excludes quick mode",()=>{const q=JSON.parse(JSON.stringify(csv));q.observations[0].data.trades[0].trade_time=null;ctl.setPacket(q);assert(nodes["analysis-workflow"].value==="manual"&&nodes["analysis-workflow"].disabled)});
+ test("quick settings reject invalid date",()=>{let bad=false;try{api.quickSettings(csv,o,"2020-01-01",60)}catch{bad=true}assert(bad)});
  return n;
 }
 console.log("OK "+smoke(read("analysis-ui.mjs"),registry,JSON.parse(read("analysis-sample.json")),read("index.html"),read("app.mjs"),assert.ok)+" mock UI tests");
