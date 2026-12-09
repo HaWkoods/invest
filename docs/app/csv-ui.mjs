@@ -1,5 +1,5 @@
 import {parseCSV,detectCSV,decodeCSV,filenameCode,importCSV,combineCSV,mergePackets} from "./csv-import.mjs";
-import {summarizeQuote} from "./quote-summary.mjs";
+import {summarizeQuote,summarizeVWAP} from "./quote-summary.mjs?v=0266";
 const $=id=>document.getElementById(id),el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
 // Display-only formatting. Preserve exact underlying derived values and ambiguity.
 function quoteDisplay(key,field,result){
@@ -21,13 +21,26 @@ function quoteDisplay(key,field,result){
 function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
  let packet=null,staged=[],selectionVersion=0,busy=false;
  const status=s=>$("csv-state").textContent=s;
- function reset(){packet=null;$("csv-go-analysis").hidden=true;$("quote-summary").hidden=true;$("quote-values").replaceChildren();$("quote-state").textContent=""}
+ function reset(){packet=null;$("csv-go-analysis").hidden=true;$("quote-summary").hidden=true;$("quote-values").replaceChildren();$("quote-state").textContent="";$("vwap-values").replaceChildren();$("vwap-state").textContent=""}
  function obs(){return packet?.observations.find(o=>o.id===$("quote-source").value)}
  function dates(){
   const o=obs(),days=new Set();
   for(const r of o?.data?.trades??[]){const t=Date.parse(r.trade_time??"");if(Number.isFinite(t))days.add(new Date(t+9*3600000).toISOString().slice(0,10))}
   $("quote-day").replaceChildren();for(const d of [...days].sort().reverse()){const x=el("option",d);x.value=d;$("quote-day").append(x)}
-  render();
+  render();renderVWAP();
+ }
+ function renderVWAP(){
+  const root=$("vwap-values"),state=$("vwap-state"),preset=$("vwap-period").value;
+  root.replaceChildren();state.textContent="";$("vwap-custom").hidden=preset!=="custom";
+  const o=obs(),d=$("quote-day").value;if(!o||!d)return;
+  try{
+   const result=summarizeVWAP(o,d,preset,$("vwap-start").value,$("vwap-end").value),v=result.fields;
+   const grid=el("div");grid.className="summary-grid";
+   for(const [key,label] of [["vwap","指定期間VWAP（円）"],["volume","出来高（株）"],["row_count","約定行数"]]){
+    const cell=el("div"),x=quoteDisplay(key,v[key],result);cell.className="quote-cell";cell.append(el("div",label),el("strong",x.value));if(x.note){const p=el("p",x.note);p.className="quote-note";cell.append(p)}grid.append(cell);
+   }
+   root.append(grid);state.textContent=result.range_label+" ｜ 収録行のみ・完全性未確認"+(result.unknown_time_rows?" ｜ 時刻不明行 "+result.unknown_time_rows:"");
+  }catch(e){state.textContent="集計保留: "+e.message}
  }
  function render(){
   const root=$("quote-values");root.replaceChildren();
@@ -36,7 +49,7 @@ function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
    const raw=$("quote-cutoff").value.trim();
    if(raw&&!/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(raw))throw Error("終了時刻は HH:MM:SS");
    const result=summarizeQuote(o,d,raw?d+"T"+raw+"+09:00":null);
-   const labels={first_price:"最初の約定値（始値候補）",last_price:"最後の約定値（現在値候補）",high:"収録高値",low:"収録安値",volume:"収録出来高（株）",turnover:"収録売買代金（円）",vwap:"収録VWAP（円）",row_count:"収録行数"};
+   const labels={first_price:"最初の約定値（始値候補）",last_price:"最後の約定値（現在値候補）",high:"収録高値",low:"収録安値",volume:"収録出来高（株）",turnover:"収録売買代金（円）",vwap:"クォートVWAP（円）",row_count:"収録行数"};
    const grid=el("div");grid.className="summary-grid";
    for(const [k,v] of Object.entries(result.fields)){
     const cell=el("div"),d=quoteDisplay(k,v,result);cell.className="quote-cell";
@@ -51,9 +64,10 @@ function initCSVInput({getSchema,getRaw,loadPacket,validate,limit}){
  function setPacket(p){
   reset();packet=p;$("csv-go-analysis").hidden=!p.observations.some(o=>["trades","order_book"].includes(o.kind));const os=p.observations.filter(x=>x.kind==="trades"&&Array.isArray(x.data.trades));if(!os.length)return;
   $("quote-source").replaceChildren();for(const o of os){const x=el("option",o.id+" / "+o.instrument_id);x.value=o.id;$("quote-source").append(x)}
-  $("quote-summary").hidden=false;$("quote-cutoff").value="";dates();
+  $("quote-summary").hidden=false;$("quote-cutoff").value="";$("vwap-period").value="day";$("vwap-start").value="09:00:00";$("vwap-end").value="15:30:00";dates();
  }
- $("quote-source").onchange=dates;$("quote-day").onchange=render;$("quote-cutoff").onchange=render;
+ $("quote-source").onchange=dates;$("quote-day").onchange=()=>{render();renderVWAP()};$("quote-cutoff").onchange=render;
+ $("vwap-period").onchange=renderVWAP;$("vwap-start").onchange=renderVWAP;$("vwap-end").onchange=renderVWAP;
  function showFields(){
   const csvs=staged.filter(x=>x.kind!=="json");
   $("csv-code-label").hidden=!csvs.length;
