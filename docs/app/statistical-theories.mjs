@@ -44,7 +44,7 @@ function ar1Report(sample,split,lag){
  if(!f)return {state:"unknown",reason:"AR1_SINGULAR_DESIGN"};
  const mu=mean(train),forecast=x=>add(f.intercept,mul(f.phi,x)),errors=hold.map((y,j)=>sub(y,forecast(xs[split+j-1]))),base=hold.map(y=>sub(y,mu));
  const acf=autocorrelations(f.residuals,Math.min(lag,f.residuals.length-1));
- return {state:"computed",method:"exact_ols_ar1_simple_return",train_count:train.length,holdout_count:hold.length,train_end:ends[split-1],holdout_end:ends.at(-1),phi:rv(f.phi),intercept:rv(f.intercept),residual_variance:rv(f.variance),stationary_coefficient:compare(abs(f.phi),one)<0,residual_acf:acf?acf.map(rv0=>rv(rv0)):null,holdout_mse:rv(mse(errors)),baseline_mse:rv(mse(base)),conditional_next:rv(forecast(xs.at(-1))),forecast_origin:ends.at(-1),validation:"not_evaluated",note:"one-step holdout uses preceding actual returns; fit frozen at train end; descriptive comparison only"};
+ return {state:"computed",method:"exact_ols_ar1_simple_return",train_count:train.length,holdout_count:hold.length,train_end:ends[split-1],holdout_end:ends.at(-1),phi:rv(f.phi),intercept:rv(f.intercept),residual_variance:rv(f.variance),stationary_coefficient:compare(abs(f.phi),one)<0,residual_acf:acf?acf.map(rv0=>rv(rv0)):null,holdout_mse:rv(mse(errors)),baseline_mse:rv(mse(base)),conditional_next:rv(forecast(xs.at(-1))),forecast_origin:ends.at(-1),validation:"not_evaluated",note:"retrospective one-step holdout uses preceding actual returns; fit frozen at train end; no historical availability at each origin certified; descriptive comparison only"};
 }
 // Finite, fixed grid Gaussian quasi-likelihood: deliberately not a claim of continuous MLE or calibrated forecast.
 function garchReport(sample,split){
@@ -107,7 +107,7 @@ function ar1Gate(report,cfg){
  const m=report?.evidence?.model;
  if(m?.state!=="computed")return {fit:"unknown",diagnostics:"unknown",reason:m?.reason??"FIT_REQUIRED"};
  if(!m.stationary_coefficient)return {fit:"fail",diagnostics:"unknown",reason:"AR1_COEFFICIENT_OUTSIDE_UNIT_INTERVAL"};
- if(!m.residual_acf||R(m.residual_variance).n<=0n)return {fit:"unknown",diagnostics:"unknown",reason:"DEGENERATE_RESIDUALS"};
+ if(!m.residual_acf||m.residual_acf.length!==report.evidence.lag||R(m.residual_variance).n<=0n)return {fit:"unknown",diagnostics:"unknown",reason:"DEGENERATE_OR_INSUFFICIENT_RESIDUALS"};
  if(m.train_count<30||m.holdout_count<10)return {fit:"pass",diagnostics:"unknown",reason:"AR1_OPERATIONAL_SAMPLE_FLOOR"};
  if(cfg.ar1_diagnostic_max_abs_acf===undefined)return {fit:"pass",diagnostics:"unknown",reason:"EXPLICIT_DIAGNOSTIC_THRESHOLD_REQUIRED"};
  let limit;try{limit=parseDecimal(cfg.ar1_diagnostic_max_abs_acf);if(limit.n<0n||compare(limit,one)>0)throw Error()}catch{return {fit:"pass",diagnostics:"fail",reason:"INVALID_DIAGNOSTIC_THRESHOLD"}}
