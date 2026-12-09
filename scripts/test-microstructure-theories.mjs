@@ -16,7 +16,7 @@ function tests(N,TV,H,A,fixture,os,ds,defs,ts,assert){
  const before=JSON.stringify(p),r=run();
  test("result validation",()=>{assert(r.ok,JSON.stringify(r.errors));const v=TV.validateTheoryRun(r,ts,defs,p,cfg);assert(v.ok,JSON.stringify(v.errors))});
  test("only static theories candidate",()=>eq(r.results.filter(x=>x.applicability==="candidate").map(x=>x.knowledge_id),["T-0006","T-0015"]));
- test("weighted midpoint identity",()=>{const x=H.snapshot(book(1),cfg),w=A.add(x.m,A.mul(A.div(x.s,A.rational(2n)),x.I));eq(A.rationalValue(w).decimal,"101.5");eq(A.compare(x.w,w),0)});
+ test("weighted midpoint identity",()=>{const x=H.snapshot(book(1),cfg,true),w=A.add(x.m,A.mul(A.div(x.s,A.rational(2n)),x.I));eq(A.rationalValue(w).decimal,"101.5");eq(A.compare(x.w,w),0)});
  test("static weighted midpoint output",()=>{const x=ev(r,"T-0006").evidence.snapshot;eq(val(r,"T-0006","weighted_midpoint"),x.weighted_midpoint);eq(val(r,"T-0006","best_imbalance"),x.best_imbalance);eq(val(r,"T-0006","weighted_displacement"),x.weighted_displacement)});
  test("quantity-only increment",()=>{const a=H.snapshot(book(0),cfg,true),b=H.snapshot(book(1,100,102,400,150),cfg,true);eq(A.rationalValue(H.ofiIncrement(a,b)).decimal,"50")});
  test("price improvement increment",()=>{const a=H.snapshot(book(0),cfg,true),b=H.snapshot(book(1,101,103,400,150),cfg,true);eq(A.rationalValue(H.ofiIncrement(a,b)).decimal,"500")});
