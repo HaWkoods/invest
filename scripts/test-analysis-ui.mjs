@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {registry} from "../docs/app/feature-registry.mjs";
+import {theoryOptions,theorySummary} from "../docs/app/theory-ui-helpers.mjs";
 const read=p=>readFileSync(new URL("../docs/app/"+p,import.meta.url),"utf8");
-async function smoke(source,registry,sample,html,app,assert){
+async function smoke(source,registry,sample,html,app,assert,theoryOptions,theorySummary){
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  class Node{constructor(tag="div"){this.tag=tag;this.children=[];this.style={};this.value="";this.checked=false;this.hidden=false;this.disabled=false;this.textContent=""}append(...xs){this.children.push(...xs);if(this.tag==="select"&&this.children.length&&!this.value)this.value=this.children[0].value}replaceChildren(...xs){this.children=[];if(this.tag==="select")this.value="";this.append(...xs)}addEventListener(){}setAttribute(k,v){this[k]=v}querySelectorAll(){const out=[];const visit=n=>{if(n?.tag==="input"&&n.checked)out.push(n);for(const x of n?.children||[])visit(x)};visit(this);return out}}
  const nodes=Object.fromEntries(ids.map(id=>[id,new Node(id==="analysis-observation"?"select":"div")]));
@@ -12,7 +13,7 @@ async function smoke(source,registry,sample,html,app,assert){
  const archive=async(mode,entry)=>{if(failArchive)throw Error('quota');if(mode==='get')return stored;if(mode==='put')stored=JSON.parse(JSON.stringify(entry));if(mode==='delete')stored=null;};
  class Worker{constructor(){active=this}terminate(){this.terminated=true}postMessage(x){posted=x}}
  class URL{constructor(path,base){this.path=path;this.base=base}}
- const api=new Function("registry","document","Worker","URL","fetch","confirm",source.replace(/^import[^\n]*\n/gm,"").replace("import.meta.url",'"https://example.test/app/analysis-ui.mjs"').replace(/export \{([^}]+)\};/,"return {$1};"))(registry,document,Worker,URL,async()=>({ok:true,text:async()=>JSON.stringify(sample)}),()=>true);
+ const api=new Function("registry","document","Worker","URL","fetch","confirm","theoryOptions","theorySummary",source.replace(/^import[^\n]*\n/gm,"").replace("import.meta.url",'"https://example.test/app/analysis-ui.mjs"').replace(/export \{([^}]+)\};/,"return {$1};"))(registry,document,Worker,URL,async()=>({ok:true,text:async()=>JSON.stringify(sample)}),()=>true,theoryOptions,theorySummary);
  let n=0;const test=(name,f)=>{try{f();n++}catch(e){throw Error(name+": "+e.message)}};
  test("unique IDs",()=>assert(ids.length===new Set(ids).size));
  test("app hook",()=>assert(app.includes("analysis.setPacket(p)")&&app.includes("analysis.reset()")));
@@ -39,7 +40,7 @@ async function smoke(source,registry,sample,html,app,assert){
  csv.observations[0].available_at=null;csv.observations[0].data.coverage="unknown";
  const o=csv.observations[0];o.data.trades.push({...o.data.trades[0],trade_time:"2026-12-08T09:00:01+09:00"});
  test("quick workflow by default",()=>{ctl.setPacket(csv);assert(nodes["analysis-workflow"].value==="quick"&&!nodes["analysis-workflow"].disabled);assert(nodes["analysis-manual"].hidden&&!nodes["analysis-advanced"].open);assert(nodes["analysis-day"].value==="2026-12-09");assert(nodes["analysis-quick-note"].textContent.includes("未確認"))});
- test("quick run without confirmation",()=>{assert(!nodes["analysis-confirm"].checked);nodes["analysis-run"].onclick();assert(posted.settings.workflow==="quick",nodes["analysis-status"].textContent);assert(posted.settings.mode==="exploratory"&&posted.settings.series_scope==="observed_rows"&&posted.settings.coverage_ranges.length===0);assert(posted.settings.time_basis.includes("assumption")&&posted.settings.segments.every(s=>s.basis.includes("unverified")));assert(o.available_at===null&&csv.analysis_as_of===null)});
+ test("quick run without confirmation",()=>{assert(!nodes["analysis-confirm"].checked);nodes["analysis-run"].onclick();assert(posted.theory.enabled===true&&posted.theory.options_text==="");assert(posted.settings.workflow==="quick",nodes["analysis-status"].textContent);assert(posted.settings.mode==="exploratory"&&posted.settings.series_scope==="observed_rows"&&posted.settings.coverage_ranges.length===0);assert(posted.settings.time_basis.includes("assumption")&&posted.settings.segments.every(s=>s.basis.includes("unverified")));assert(o.available_at===null&&csv.analysis_as_of===null)});
  test("date choice changes time range and cutoff",()=>{nodes["analysis-day"].value="2026-12-08";nodes["analysis-day"].onchange();nodes["analysis-run"].onclick();assert(posted.settings.analysis_as_of==="2026-12-08T00:00:02Z");assert(posted.settings.segments.every(s=>s.start.startsWith("2026-12-08")))});
  test("manual mode retains original confirmation",()=>{nodes["analysis-workflow"].value="manual";nodes["analysis-workflow"].onchange();assert(nodes["analysis-advanced"].open&&!nodes["analysis-manual"].hidden);nodes["analysis-run"].onclick();assert(nodes["analysis-status"].textContent.includes("確認"))});
  test("uncertain time excludes quick mode",()=>{const q=JSON.parse(JSON.stringify(csv));q.observations[0].data.trades[0].trade_time=null;ctl.setPacket(q);assert(nodes["analysis-workflow"].value==="manual"&&nodes["analysis-workflow"].disabled)});
@@ -56,6 +57,18 @@ async function smoke(source,registry,sample,html,app,assert){
  test("display rounding does not mutate result",()=>{const before=JSON.stringify(rational);assert(api.summaryValue(rational,"JPY/share")==="123.45679 円");assert(JSON.stringify(rational)===before)});
  test("full export retains exact values and warnings",()=>{const b=api.resultBundle({settings:{mode:"exploratory"},requests:["ma.sma"],results:[r],warnings:[{message:"fixture"}],input_packet_ref:"synthetic:ref"});assert(b.results[0].value.points[0].value.numerator==="123456789123"&&b.warnings.length===1&&b.results[0].value.points.length===3)});
  test("unavailable scalar remains unavailable",()=>assert(api.summaryRecord({...r,quality:"undefined",value:null}).value===null));
+ test("theory settings cannot change context",()=>{let bad=false;try{theoryOptions("trades",'{"analysis_as_of":"future"}')}catch{bad=true}assert(bad)});
+ test("theory settings are explicit and optional",()=>{assert(theoryOptions("trades","").statistics_train_count===undefined);assert(theoryOptions("trades",'{"statistics_window":60}').statistics_window===60);let bad=false;try{theoryOptions("order_book",'{"bayes_alpha":"1"}')}catch{bad=true}assert(bad)});
+ test("theory runs on quick by default",()=>{ctl.setPacket(csv);nodes["analysis-run"].onclick();assert(posted.theory.enabled===true)});
+ test("theory can be disabled",()=>{nodes["analysis-theory-enabled"].checked=false;nodes["analysis-run"].onclick();assert(posted.theory.enabled===false);nodes["analysis-theory-enabled"].checked=true});
+ const dummy={ok:true,runs:[{run_id:"selected",run:{settings:{observation_id:o.id},results:[{knowledge_id:"T-0040",instrument_id:o.instrument_id,applicability:"candidate",settings:{target_end:"2026-12-09T09:01:00+09:00"},conclusions:[{output_id:"rsi",quality:"defined",value:{decimal:"65"},unit:"percent",scope:"observed_rows",claim_kind:"descriptive"}],checks:[]},{knowledge_id:"T-0009",applicability:"undetermined",checks:[{state:"unknown",reason:"VERIFIED_MODEL_CONTEXT_REQUIRED"}]}]}}],report:{identities:[],model_comparisons:[],shared_evidence:{shared_observations:[],shared_sources:[]}}};
+ const base={ok:true,results:[],settings:{mode:"exploratory"},requests:[],input_packet_ref:"synthetic:test"};
+ test("compact theory display and saved evidence",()=>{nodes["analysis-run"].onclick();active.onmessage({data:{...base,theory_integration:dummy}});assert(!nodes["analysis-theory-output"].hidden&&nodes["analysis-theory-cards"].children.length===1&&nodes["analysis-theory-held"].children.length===1,nodes["analysis-status"].textContent);nodes["analysis-download"].onclick();assert(JSON.parse(saved.text).theory_integration.runs[0].run.results.length===2)});
+ await nodes["analysis-archive-download"].onclick();
+ test("archive retains theory",()=>assert(stored.bundle.theory_integration.runs.length===1));
+ test("identity violation hides candidate cards",()=>{const x=JSON.parse(JSON.stringify(dummy));x.report.identities=[{checks:[{state:"fail"}]}];nodes["analysis-run"].onclick();active.onmessage({data:{...base,theory_integration:x}});assert(nodes["analysis-theory-note"].textContent.includes("不一致"));assert(nodes["analysis-theory-cards"].children[0].tag==="p")});
+ test("theory failure preserves indicator export",()=>{nodes["analysis-run"].onclick();active.onmessage({data:{...base,theory_integration:{ok:false,errors:[{message:"fixture error"}]}}});assert(!nodes["analysis-download"].disabled&&nodes["analysis-status"].textContent.includes("理論分析はエラー"));nodes["analysis-download"].onclick();assert(JSON.parse(saved.text).theory_integration.ok===false)});
+ test("disabled theory panel hidden",()=>{nodes["analysis-run"].onclick();active.onmessage({data:base});assert(nodes["analysis-theory-output"].hidden)});
  return n;
 }
-console.log("OK "+await smoke(read("analysis-ui.mjs"),registry,JSON.parse(read("analysis-sample.json")),read("index.html"),read("app.mjs"),assert.ok)+" mock UI tests");
+console.log("OK "+await smoke(read("analysis-ui.mjs"),registry,JSON.parse(read("analysis-sample.json")),read("index.html"),read("app.mjs"),assert.ok,theoryOptions,theorySummary)+" mock UI tests");
