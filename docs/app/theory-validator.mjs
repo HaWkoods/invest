@@ -1,5 +1,5 @@
 import {validateDerived} from "./derived-validator.mjs";
-import {fromRationalValue} from "./arithmetic.mjs";
+import {fromRationalValue,compare,add,rational,sub,div} from "./arithmetic.mjs";
 import {and3,applicability} from "./theory-engine.mjs";
 function validateTheoryResult(r,schema,definitions,packet,featureResults,settings){
  const shape=validateDerived(r,schema);if(!shape.ok)return shape;
@@ -24,9 +24,13 @@ function validateTheoryResult(r,schema,definitions,packet,featureResults,setting
   if(c.evidence_refs.some(k=>!validRef(k))||!uniq(c.evidence_refs))err("/conclusions","UNRESOLVED_EVIDENCE");
   if(c.quality==="defined"){
    if(r.applicability!=="candidate"||!c.evidence_refs.length||!c.unit)err("/conclusions","UNSUPPORTED_OUTPUT");
-   if(o.kind==="scalar"){try{fromRationalValue(c.value)}catch{err("/conclusions","INVALID_EXACT_VALUE")}}
+   if(o.kind==="scalar"){try{if(c.output_id==="realized_volatility"&&r.knowledge_id==="T-0011"){if(c.value?.kind!=="approximate"||c.value.method!=="binary64_realized_volatility"||c.value.error_bound!==null||!Number.isFinite(c.value.number)||c.value.number<0)throw Error()}else fromRationalValue(c.value)}catch{err("/conclusions","INVALID_NUMERIC_VALUE")}}
    else if(o.kind==="category"){if(typeof c.value!=="string"||!c.value)err("/conclusions","INVALID_CATEGORY")}
-   else err("/conclusions","UNSUPPORTED_OUTPUT_KIND");
+   else if(r.knowledge_id==="T-0045"&&o.kind==="distribution"){
+    try{const v=c.value;if(v.kind!=="volume_distribution"||!Array.isArray(v.bins)||!v.bins.length)throw Error();const total=fromRationalValue(v.total_quantity);let q=rational(0n),m=rational(0n),prev=null;for(const b of v.bins){const l=fromRationalValue(b.lower),u=fromRationalValue(b.upper),x=fromRationalValue(b.quantity),y=fromRationalValue(b.mass);if(compare(l,u)>=0||prev&&compare(prev,l)>0||x.n<=0n||compare(y,div(x,total))!==0)throw Error();prev=u;q=add(q,x);m=add(m,y)}if(compare(q,total)!==0||compare(m,rational(1n))!==0)throw Error()}catch{err("/conclusions","INVALID_DISTRIBUTION")}
+   }else if(r.knowledge_id==="T-0045"&&o.kind==="set"){
+    try{const bins=r.conclusions.find(x=>x.output_id==="volume_profile").value.bins;let max=rational(0n);for(const b of bins){const q=fromRationalValue(b.quantity);if(compare(q,max)>0)max=q}const expected=bins.filter(b=>compare(fromRationalValue(b.quantity),max)===0).map(b=>({lower:b.lower,upper:b.upper}));if(!eq(expected,c.value))throw Error()}catch{err("/conclusions","INVALID_MODAL_SET")}
+   }else err("/conclusions","UNSUPPORTED_OUTPUT_KIND");
    const ins=packet.instruments.find(i=>i.id===r.instrument_id),price=ins?.currency+"/"+ins?.quantity_unit,unit=o.unit==="price"?price:o.unit==="price/bar"?price+"/bar":o.unit;
    if(c.unit!==unit)err("/conclusions","UNIT_MISMATCH");
    if(c.scope!==(obs?.kind==="order_book"?"snapshot":r.settings.series_scope))err("/conclusions","SCOPE_MISMATCH");
