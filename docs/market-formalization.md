@@ -35,4 +35,4 @@ event: category, title, published_at, effective_at, public_url 等。発表さ�
 
 ## 6. ChatGPTによる抽出規約
 画像の銘柄・画面種別・表示時刻・単位・表示範囲をまず特定。複数画像は source_id を分離。画面で確認した数値のみ転記。日付や銘柄の同一性はユーザーの明示情報がない限り推測で埋めない。売板/買板を色だけで判別しない。時刻の異なる観測を同時刻に変更しない。欠測・概算・矛盾を明示。JSONのみの出力を求められた場合は構文に従い、追加の売買分析を混ぜない。
-初期サンプルは examples/market-observation.example.json。架空データのみ。仕様は今後実画像で試験し改訂する。JSON Schema、厳密な各種別検証・実行コード、実際の市場情報抽出テストは未実装。
+初期サンプルは examples/market-observation.example.json。架空データのみ。仕様は今後実画像で試験し改訂する。JSON Schema と初期入力検査コードを docs/app/ に実装した。実画像による市場情報抽出試験は未実施。実装上の制約・使用方法は [入力システム仕様](market-input.md) を参照。

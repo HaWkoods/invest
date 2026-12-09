@@ -1,0 +1,101 @@
+{
+  "schema_version": "0.1",
+  "dataset_kind": "synthetic",
+  "analysis_as_of": null,
+  "instruments": [
+    {
+      "id": "stock:example",
+      "code": "EXAMPLE",
+      "venue": "XTKS",
+      "currency": "JPY",
+      "quantity_unit": "share",
+      "lot_size": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "src1",
+      "kind": "screenshot",
+      "label": "架空の板画面",
+      "captured_at": null,
+      "received_at": null,
+      "delay": "unknown"
+    }
+  ],
+  "observations": [
+    {
+      "id": "obs1",
+      "kind": "quote",
+      "instrument_id": "stock:example",
+      "source_ids": [
+        "src1"
+      ],
+      "market_time": {
+        "value": "2026-12-09T10:15:00+09:00",
+        "precision": "minute",
+        "basis": "displayed",
+        "raw": "10:15"
+      },
+      "available_at": null,
+      "data": {
+        "last_price": "350",
+        "previous_close": "335"
+      },
+      "field_notes": []
+    },
+    {
+      "id": "obs2",
+      "kind": "order_book",
+      "instrument_id": "stock:example",
+      "source_ids": [
+        "src1"
+      ],
+      "market_time": {
+        "value": "2026-12-09T10:15:00+09:00",
+        "precision": "minute",
+        "basis": "displayed",
+        "raw": "10:15"
+      },
+      "available_at": null,
+      "data": {
+        "session_phase": "unknown",
+        "aggregation": "price_level",
+        "coverage": "partial",
+        "best_bid_confirmed": true,
+        "best_ask_confirmed": true,
+        "bids": [
+          {
+            "price": "349",
+            "quantity": 12000
+          },
+          {
+            "price": "348",
+            "quantity": 8000
+          }
+        ],
+        "asks": [
+          {
+            "price": "350",
+            "quantity": 6000
+          },
+          {
+            "price": "351",
+            "quantity": 9000
+          }
+        ],
+        "over_quantity": null,
+        "under_quantity": null
+      },
+      "field_notes": [
+        {
+          "path": "/over_quantity",
+          "status": "not_visible"
+        },
+        {
+          "path": "/under_quantity",
+          "status": "not_visible"
+        }
+      ]
+    }
+  ]
+}
