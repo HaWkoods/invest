@@ -2,6 +2,7 @@ import {validateDerived} from "./derived-validator.mjs";
 import {fromRationalValue,compare,add,rational,sub,div,parseDecimal,rationalValue} from "./arithmetic.mjs";
 import {and3,applicability} from "./theory-engine.mjs";
 import {rangeEvidence,bollingerExact} from "./technical-theories.mjs";
+import {statisticsReport,ar1Gate} from "./statistical-theories.mjs";
 function validateTheoryResult(r,schema,definitions,packet,featureResults,settings){
  const shape=validateDerived(r,schema);if(!shape.ok)return shape;
  const errors=[],err=(path,message)=>errors.push({path,message}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),uniq=a=>new Set(a).size===a.length;
@@ -31,12 +32,29 @@ function validateTheoryResult(r,schema,definitions,packet,featureResults,setting
     try{const v=c.value;if(v.kind!=="volume_distribution"||!Array.isArray(v.bins)||!v.bins.length)throw Error();const total=fromRationalValue(v.total_quantity);let q=rational(0n),m=rational(0n),prev=null;for(const b of v.bins){const l=fromRationalValue(b.lower),u=fromRationalValue(b.upper),x=fromRationalValue(b.quantity),y=fromRationalValue(b.mass);if(compare(l,u)>=0||prev&&compare(prev,l)>0||x.n<=0n||compare(y,div(x,total))!==0)throw Error();prev=u;q=add(q,x);m=add(m,y)}if(compare(q,total)!==0||compare(m,rational(1n))!==0)throw Error()}catch{err("/conclusions","INVALID_DISTRIBUTION")}
    }else if(r.knowledge_id==="T-0045"&&o.kind==="set"){
     try{const bins=r.conclusions.find(x=>x.output_id==="volume_profile").value.bins;let max=rational(0n);for(const b of bins){const q=fromRationalValue(b.quantity);if(compare(q,max)>0)max=q}const expected=bins.filter(b=>compare(fromRationalValue(b.quantity),max)===0).map(b=>({lower:b.lower,upper:b.upper}));if(!eq(expected,c.value))throw Error()}catch{err("/conclusions","INVALID_MODAL_SET")}
-   }else err("/conclusions","UNSUPPORTED_OUTPUT_KIND");
+   }else if(r.knowledge_id==="T-0013"&&["report","series"].includes(o.kind)){if(!c.value||typeof c.value!=="object"||Array.isArray(c.value))err("/conclusions","INVALID_AR1_OUTPUT")}
+   else err("/conclusions","UNSUPPORTED_OUTPUT_KIND");
    const ins=packet.instruments.find(i=>i.id===r.instrument_id),price=ins?.currency+"/"+ins?.quantity_unit,unit=o.unit==="price"?price:o.unit==="price/bar"?price+"/bar":o.unit;
    if(c.unit!==unit)err("/conclusions","UNIT_MISMATCH");
-   if(c.scope!==(obs?.kind==="order_book"?"snapshot":r.settings.series_scope))err("/conclusions","SCOPE_MISMATCH");
+   if(c.scope!==(r.knowledge_id==="T-0013"?"conditional_model":obs?.kind==="order_book"?"snapshot":r.settings.series_scope))err("/conclusions","SCOPE_MISMATCH");
   }else if(c.value!==null)err("/conclusions","UNDEFINED_NON_NULL");
  }
+ if(["T-0008","T-0010","T-0013","T-0014","A-0002"].includes(r.knowledge_id)&&r.settings.statistical_evidence!==null&&r.settings.statistical_evidence!==undefined){
+  try{
+   const bs=fs.get("result:bar.ohlcv")?.value?.aggregation?.bars??[];
+   const tau=Date.parse(r.analysis_as_of),ended=bs.filter(b=>b.elapsed==="ended"&&Date.parse(b.end)<=tau),target=settings.target_end===undefined?ended.at(-1):ended.find(b=>Date.parse(b.end)===Date.parse(settings.target_end));
+   if((target?.start??null)!==r.settings.target_start||(target?.end??null)!==r.settings.target_end)throw Error();
+   const cfg={...settings,analysis_as_of:r.analysis_as_of,mode:r.mode,series_scope:settings.series_scope??"covered_market_interval"};
+   const eligible=cfg.mode==="point_in_time"&&cfg.series_scope==="covered_market_interval"&&target?.coverage==="full"&&Number.isFinite(Date.parse(obs.available_at))&&Date.parse(obs.available_at)<=tau;
+   const e=statisticsReport(r.knowledge_id,bs,target,cfg,eligible);
+   if(!eq(e,r.settings.statistical_evidence))throw Error();
+   if(r.applicability==="candidate"){
+    if(r.knowledge_id!=="T-0013")throw Error();
+    const g=ar1Gate(e,cfg),m=e.evidence.model,v=k=>r.conclusions.find(c=>c.output_id===k)?.value;
+    if(g.fit!=="pass"||g.diagnostics!=="pass"||!eligible||cfg.statistics_train_count===undefined||cfg.statistics_window===undefined||cfg.statistics_lag===undefined||!eq(v("parameters"),{method:m.method,phi:m.phi,intercept:m.intercept,residual_variance:m.residual_variance,train_count:m.train_count})||!eq(v("conditional_forecast"),{kind:"one_step_conditional_mean",origin:m.forecast_origin,step_seconds:cfg.interval_seconds,value:m.conditional_next}))throw Error();
+   }
+  }catch{err("/settings/statistical_evidence","STATISTICAL_EVIDENCE_MISMATCH")}
+ }else if(r.applicability==="candidate"&&["T-0008","T-0010","T-0013","T-0014","A-0002"].includes(r.knowledge_id))err("/settings/statistical_evidence","STATISTICAL_EVIDENCE_REQUIRED");
  if(r.applicability==="candidate"&&["T-0038","T-0045","T-0042","T-0011"].includes(r.knowledge_id)){
   try{
    const val=k=>r.conclusions.find(c=>c.output_id===k)?.value;

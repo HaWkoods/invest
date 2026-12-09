@@ -84,7 +84,7 @@ function cusumReport(sample,split,cfg){
  }
  return {state:"computed",method:"exact_two_sided_cusum_mean_absolute_deviation_scale",train_end:sample.ends[split-1],mean:rv(mu),scale:rv(scale),allowance:rv(allowance),threshold:rv(threshold),first_alarm:alarm,path,calibration:"not_evaluated"};
 }
-function statisticsReport(id,bars,target,cfg){
+function statisticsReport(id,bars,target,cfg,modelEligible=false){
  const s=extractSample(bars,target,cfg);if(s.state!=="pass")return s;
  const lag=cfg.statistics_lag??5,split=cfg.statistics_train_count??Math.floor(s.returns.length*0.7);
  if(!validInt(lag,1,Math.min(30,s.returns.length-1)))return bad("INVALID_STATISTICS_LAG","fail");
@@ -93,6 +93,7 @@ function statisticsReport(id,bars,target,cfg){
  const e={...s.evidence,lag,train_count:split,train_end:s.ends[split-1],holdout_count:xs.length-split,mean_return:rv(mean(xs)),autocorrelation:acf?.map(v=>rv(v))??null,price_slope:rv(linearSlope(s.prices)),return_series:xs.map(v=>rv(v))};
  // Exact Ljung-Box statistic, no reference-distribution p value or rejection claim.
  if(acf){const n=int(xs.length);e.ljung_box_q=rv(mul(mul(n,add(n,int(2))),sum(acf.map((v,i)=>div(sq(v),int(xs.length-i-1)))))}else e.ljung_box_q=null;
+ if(!modelEligible||s.evidence.coverage!=="full"||s.evidence.value_scope!=="covered_market_interval"){e.model={state:"unknown",reason:"VERIFIED_MODEL_CONTEXT_REQUIRED"};return {state:"pass",reason:"STATISTICAL_DESCRIPTIONS_COMPUTED",evidence:e}}
  if(id==="T-0013")e.model=ar1Report(s,split,lag);
  else if(id==="T-0014")e.model=garchReport(s,split);
  else if(id==="A-0002")e.model=cusumReport(s,split,cfg);
@@ -101,4 +102,16 @@ function statisticsReport(id,bars,target,cfg){
  else e.model={state:"unknown",reason:"MULTIDAY_ALIGNED_SESSION_HISTORY_REQUIRED"};
  return {state:"pass",reason:"STATISTICAL_DESCRIPTIONS_COMPUTED",evidence:e};
 }
-export {extractSample,autocorrelations,linearSlope,ar1Fit,ar1Report,garchReport,cusumReport,statisticsReport};
+// Explicit operational residual diagnostic, not a statistical significance test.
+function ar1Gate(report,cfg){
+ const m=report?.evidence?.model;
+ if(m?.state!=="computed")return {fit:"unknown",diagnostics:"unknown",reason:m?.reason??"FIT_REQUIRED"};
+ if(!m.stationary_coefficient)return {fit:"fail",diagnostics:"unknown",reason:"AR1_COEFFICIENT_OUTSIDE_UNIT_INTERVAL"};
+ if(!m.residual_acf||R(m.residual_variance).n<=0n)return {fit:"unknown",diagnostics:"unknown",reason:"DEGENERATE_RESIDUALS"};
+ if(m.train_count<30||m.holdout_count<10)return {fit:"pass",diagnostics:"unknown",reason:"AR1_OPERATIONAL_SAMPLE_FLOOR"};
+ if(cfg.ar1_diagnostic_max_abs_acf===undefined)return {fit:"pass",diagnostics:"unknown",reason:"EXPLICIT_DIAGNOSTIC_THRESHOLD_REQUIRED"};
+ let limit;try{limit=parseDecimal(cfg.ar1_diagnostic_max_abs_acf);if(limit.n<0n||compare(limit,one)>0)throw Error()}catch{return {fit:"pass",diagnostics:"fail",reason:"INVALID_DIAGNOSTIC_THRESHOLD"}}
+ const pass=m.residual_acf.every(v=>compare(abs(R(v)),limit)<=0);
+ return {fit:"pass",diagnostics:pass?"pass":"fail",reason:pass?"OPERATIONAL_RESIDUAL_ACF_CHECK_PASSED":"RESIDUAL_ACF_LIMIT_EXCEEDED"};
+}
+export {ar1Gate,extractSample,autocorrelations,linearSlope,ar1Fit,ar1Report,garchReport,cusumReport,statisticsReport};

@@ -1,10 +1,11 @@
 import {validate} from "./validator.mjs";
+import {statisticsReport,ar1Gate} from "./statistical-theories.mjs";
 import {rangeEvidence,bollingerExact} from "./technical-theories.mjs";
 import {runFeatures} from "./feature-engine.mjs";
 import {validateDerived} from "./derived-validator.mjs";
 import {rational,parseDecimal,fromRationalValue,rationalValue,sub,compare,add,div,mul,mean} from "./arithmetic.mjs";
-const VERSION="0.2.0";
-const bindings=Object.freeze({"T-0038":{"features":["bar.ohlcv"],"kind":"trades"},"T-0042":{"features":["ma.sma","bar.ohlcv"],"kind":"trades"},"T-0045":{"features":["bar.ohlcv"],"kind":"trades"},"T-0011":{"features":["volatility.realized","volatility.atr"],"kind":"trades"},"T-0039":{"features":["ma.sma","ma.deviation"],"kind":"trades"},"T-0040":{"features":["oscillator.rsi"],"kind":"trades"},"T-0041":{"features":["oscillator.macd"],"kind":"trades"},"T-0043":{"features":["price.channel","bar.ohlcv"],"kind":"trades"},"T-0044":{"features":["volume.relative","trade.count"],"kind":"trades"},"T-0006":{"features":["book.spread","book.midpoint","book.relative_spread"],"kind":"order_book"},"T-0015":{"features":["book.depth_imbalance"],"kind":"order_book"}});
+const VERSION="0.3.0";
+const bindings=Object.freeze({"T-0008":{"features":["bar.ohlcv"],"kind":"trades"},"T-0010":{"features":["bar.ohlcv"],"kind":"trades"},"T-0013":{"features":["bar.ohlcv"],"kind":"trades"},"T-0014":{"features":["bar.ohlcv"],"kind":"trades"},"A-0002":{"features":["bar.ohlcv"],"kind":"trades"},"T-0038":{"features":["bar.ohlcv"],"kind":"trades"},"T-0042":{"features":["ma.sma","bar.ohlcv"],"kind":"trades"},"T-0045":{"features":["bar.ohlcv"],"kind":"trades"},"T-0011":{"features":["volatility.realized","volatility.atr"],"kind":"trades"},"T-0039":{"features":["ma.sma","ma.deviation"],"kind":"trades"},"T-0040":{"features":["oscillator.rsi"],"kind":"trades"},"T-0041":{"features":["oscillator.macd"],"kind":"trades"},"T-0043":{"features":["price.channel","bar.ohlcv"],"kind":"trades"},"T-0044":{"features":["volume.relative","trade.count"],"kind":"trades"},"T-0006":{"features":["book.spread","book.midpoint","book.relative_spread"],"kind":"order_book"},"T-0015":{"features":["book.depth_imbalance"],"kind":"order_book"}});
 const unique=a=>[...new Set(a)],copy=x=>JSON.parse(JSON.stringify(x)),R=fromRationalValue,rv=rationalValue;
 const zero=rational(0n);
 function and3(states){
@@ -62,7 +63,7 @@ function runTheories(packet,observationSchema,derivedSchema,definitions,settings
  const results=[];
  for(const s of selected){
   const id=s.knowledge_id,b=bindings[id],compatible=!!b&&b.kind===obs.kind;
-  const checks=[],outputs=new Map(),used=new Set();let technicalEvidence=null;
+  const checks=[],outputs=new Map(),used=new Set();let technicalEvidence=null,statisticalEvidence=null;
   const record=(predicate,subject,state,reason,refs=[],axis=definitions.predicate_contracts[predicate]?.axis??"data")=>{
    const check_id="check:"+String(checks.length+1);
    checks.push({check_id,predicate,subject,axis,state,evidence_refs:unique(refs),reason});return state;
@@ -98,7 +99,7 @@ function runTheories(packet,observationSchema,derivedSchema,definitions,settings
   };
   record("valid_input","観測検査", "pass","OBSERVATION_VALIDATED",[obs.id]);
   record("context","同一入力・銘柄・出典・設定",contextState(),"CONTEXT_CHECK",[obs.id]);
-  if(!b||!compatible||s.variant!==({ "T-0038":"range_vwap_comparison","T-0042":"bollinger_position","T-0045":"volume_measure","T-0011":"realized_variability","T-0039":"moving_average_description","T-0040":"wilder_rsi","T-0041":"macd_components","T-0043":"prior_channel","T-0044":"relative_activity","T-0006":"snapshot_spread","T-0015":"snapshot_imbalance"}[id])){
+  if(!b||!compatible||s.variant!==({ "T-0008":"random_walk_null","T-0010":"momentum_hypothesis","T-0013":"arma","T-0014":"garch_11","A-0002":"causal_change_detection","T-0038":"range_vwap_comparison","T-0042":"bollinger_position","T-0045":"volume_measure","T-0011":"realized_variability","T-0039":"moving_average_description","T-0040":"wilder_rsi","T-0041":"macd_components","T-0043":"prior_channel","T-0044":"relative_activity","T-0006":"snapshot_spread","T-0015":"snapshot_imbalance"}[id])){
    record("prereq","版付き判定実装","unknown",!b?"THEORY_NOT_IMPLEMENTED":!compatible?"OBSERVATION_KIND_REQUIRED":"VARIANT_NOT_SUPPORTED",[]);
    record("scope","観測範囲・時点","unknown","SCOPE_NOT_EVALUATED",[]);
    record("parameters","理論設定","unknown","PARAMETERS_NOT_EVALUATED",[]);
@@ -114,7 +115,33 @@ function runTheories(packet,observationSchema,derivedSchema,definitions,settings
    const precise=(ok,subject)=>record("precision",subject,ok?"pass":"unknown",ok?"EXACT_RATIONAL":"COMPARISON_NOT_CERTIFIED",references());
    const positive=(v,subject)=>record("positive",subject,v===null?"unknown":compare(v,zero)>0?"pass":"fail",v===null?"DENOMINATOR_UNKNOWN":compare(v,zero)>0?"POSITIVE":"NONPOSITIVE",references());
    const reason=(f,p)=>unique([...(f?.reasons??[]),...(p?.reasons??[])]).filter(x=>!(mode==="exploratory"&&obs.kind==="trades"&&x==="UNAVAILABLE_AS_OF"));
-   if(id==="T-0038"||id==="T-0045"){
+   if(["T-0008","T-0010","T-0013","T-0014","A-0002"].includes(id)){
+    const a=resolve("bar.ohlcv"),eligible=st==="pass"&&scope==="covered_market_interval"&&mode==="point_in_time";
+    const e=statisticsReport(id,bars,target,config,eligible);statisticalEvidence=e;
+    param(e.state==="fail"?false:e.state==="pass"?true:null,"統計窓・ラグ・学習分割");
+    record("contiguous","連続等幅終了足",e.state==="pass"?"pass":"unknown",e.reason,refsFor(a));
+    if(s.conditions.some(c=>c.predicate==="sample"))record("sample","標本条件",e.state==="pass"&&e.evidence.train_count>=30&&e.evidence.holdout_count>=10?"pass":"unknown","OPERATIONAL_SAMPLE_FLOOR_30_TRAIN_10_HOLDOUT",refsFor(a));
+    if(s.conditions.some(c=>c.predicate==="design"))record("design","時間順分割と固定仕様",e.state==="pass"&&config.statistics_train_count!==undefined&&config.statistics_window!==undefined&&config.statistics_lag!==undefined?"pass":"unknown","EXPLICIT_WINDOW_LAG_SPLIT_REQUIRED",refsFor(a));
+    if(id==="T-0013"){
+     const g=ar1Gate(e,config);
+     record("fit","AR(1) OLS・係数制約",g.fit,g.reason,refsFor(a));
+     record("diagnostics","学習残差の事前指定自己相関上限",g.diagnostics,g.reason,refsFor(a));
+     const m=e.evidence?.model;
+     if(g.fit==="pass"&&g.diagnostics==="pass"){
+      recordOut("parameters",{method:m.method,phi:m.phi,intercept:m.intercept,residual_variance:m.residual_variance,train_count:m.train_count},"mixed",refsFor(a),"conditional_model");
+      recordOut("conditional_forecast",{kind:"one_step_conditional_mean",origin:m.forecast_origin,step_seconds:config.interval_seconds,value:m.conditional_next},"1",refsFor(a),"conditional_model");
+     }
+    }else if(id==="T-0014"){
+     record("fit","制約付き分散ターゲティング格子探索","unknown",e.evidence?.model?.state==="computed"?"GRID_FIT_NOT_CONTINUOUS_MLE":"GARCH_FIT_UNAVAILABLE",refsFor(a));
+     record("diagnostics","標準化残差・分散診断","unknown","GARCH_DIAGNOSTICS_NOT_VALIDATED",refsFor(a));
+    }else if(id==="T-0008"){
+     record("diagnostics","増分診断","unknown","LJUNG_BOX_STATISTIC_ONLY_NO_NULL_REJECTION",refsFor(a));
+    }else if(id==="A-0002"){
+     record("calibrated","閾値校正","unknown","CUSUM_FALSE_ALARM_CALIBRATION_REQUIRED",refsFor(a));
+    }else{
+     record("prereq","モメンタムの独立予測検証","unknown","MOMENTUM_PREDICTIVE_TEST_NOT_IMPLEMENTED",refsFor(a));
+    }
+   }else if(id==="T-0038"||id==="T-0045"){
     const a=resolve("bar.ohlcv");
     const end=config.range_end??target?.end;
     // Range default is from selected segment start, through target bar end (exclusive).
@@ -205,7 +232,7 @@ function runTheories(packet,observationSchema,derivedSchema,definitions,settings
    const x=outputs.get(o.name),defined=status==="candidate"&&!!x;
    return {output_id:o.name,claim_kind:s.claim_kind==="model"?"conditional_model":s.claim_kind,quality:defined?"defined":status==="not_applicable"?"invalid":"undefined",value:defined?x.value:null,unit:defined?x.unit:null,scope:defined?x.scope:"other",evidence_refs:defined?x.refs:[],reason:defined?"DEFINED_FOR_DECLARED_SCOPE":status==="candidate"?"OUTPUT_GUARD_NOT_MET_OR_NOT_IMPLEMENTED":status==="undetermined"?"APPLICABILITY_UNDETERMINED":"APPLICABILITY_FAILED"};
   });
-  results.push({theory_result_version:"0.1",result_id:"theory:"+id+":"+s.variant,knowledge_id:id,variant:s.variant,definition_version:s.definition_version,implementation_version:VERSION,input_packet_ref:config.input_packet_ref,instrument_id:obs.instrument_id,dataset_kind:packet.dataset_kind,mode,analysis_as_of:asOf,settings:{...config,target_start:target?.start??null,target_end:target?.end??null,technical_evidence:technicalEvidence,bound_feature_parameters:Object.fromEntries([...used].map(k=>[k,fmap.get(k).parameters]))},source_observation_ids:[obs.id],feature_result_ids:[...used],checks,data_status:data,model_status:model,applicability:status,predictive_validation:s.claim_kind==="descriptive"?"not_applicable":"not_evaluated",strategy_validation:"not_evaluated",conclusions,limitations:[s.limit,"適用候補は予測性能・収益性の確認ではない。",...(mode==="exploratory"?["探索分析。資料が当時利用可能だったことを認定しない。"]:[]),...(scope==="observed_rows"?["収録行のみの記述。市場全体の完全性未確認。"]:[])]});
+  results.push({theory_result_version:"0.1",result_id:"theory:"+id+":"+s.variant,knowledge_id:id,variant:s.variant,definition_version:s.definition_version,implementation_version:VERSION,input_packet_ref:config.input_packet_ref,instrument_id:obs.instrument_id,dataset_kind:packet.dataset_kind,mode,analysis_as_of:asOf,settings:{...config,target_start:target?.start??null,target_end:target?.end??null,technical_evidence:technicalEvidence,statistical_evidence:statisticalEvidence,bound_feature_parameters:Object.fromEntries([...used].map(k=>[k,fmap.get(k).parameters]))},source_observation_ids:[obs.id],feature_result_ids:[...used],checks,data_status:data,model_status:model,applicability:status,predictive_validation:s.claim_kind==="descriptive"?"not_applicable":"not_evaluated",strategy_validation:"not_evaluated",conclusions,limitations:[s.limit,"適用候補は予測性能・収益性の確認ではない。",...(mode==="exploratory"?["探索分析。資料が当時利用可能だったことを認定しない。"]:[]),...(scope==="observed_rows"?["収録行のみの記述。市場全体の完全性未確認。"]:[])]});
  }
  return {ok:true,errors:[],results,feature_results:fr,settings:config};
 }
