@@ -2,8 +2,9 @@ import {runFeatures} from "./feature-engine.mjs";
 import {validateDerived} from "./derived-validator.mjs";
 import {runTheoryIntegration} from "./theory-integration.mjs";
 import {theoryRequests,theoryOptions} from "./theory-ui-helpers.mjs";
-import {createStrategyExport} from "./strategy-export.mjs?v=0390";
-async function analyzeMessage(data){
+import {createStrategyExport} from "./strategy-export.mjs?v=0391";
+import {analyzeContexts} from "./multi-context.mjs?v=0391";
+async function analyzeOne(data){
  try{
   const {packet,observationSchema,requests,theory}=data,settings={...data.settings};
   const bytes=new TextEncoder().encode(JSON.stringify(packet));
@@ -32,5 +33,6 @@ async function analyzeMessage(data){
   return result;
  }catch(e){return {ok:false,errors:[{message:e.message}]}}
 }
-if(typeof self!=="undefined")self.onmessage=async e=>self.postMessage(await analyzeMessage(e.data));
+async function analyzeMessage(data,progress){return analyzeContexts(data,analyzeOne,progress)}
+if(typeof self!=="undefined")self.onmessage=async e=>self.postMessage(await analyzeMessage(e.data,p=>self.postMessage({progress:p})));
 export {analyzeMessage};

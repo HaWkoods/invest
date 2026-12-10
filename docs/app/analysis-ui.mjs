@@ -98,7 +98,7 @@ function summaryRecord(r){
  return {value,unit:latest?.unit??r.unit,latest,tail,stale,reasons,series:!!points,scope:latest?.value_scope??r.value_scope};
 }
 function resultBundle(run){
- return {derived_bundle_version:"0.1",input_packet_ref:run.input_packet_ref,settings:run.settings,requests:run.requests,results:run.results,warnings:run.warnings??[],theory_integration:run.theory_integration??null,strategy_export:run.strategy_export??null,strategy_export_error:run.strategy_export_error??null};
+ return {derived_bundle_version:"0.1",input_packet_ref:run.input_packet_ref,settings:run.settings,requests:run.requests,results:run.results,warnings:run.warnings??[],theory_integration:run.theory_integration??null,strategy_export:run.strategy_export??null,strategy_export_error:run.strategy_export_error??null,additional_contexts:run.additional_contexts??[]};
 }
 // Latest result only; no source packet or account data uploaded. Transaction completion is required before claiming saved.
 function archiveOperation(mode,entry){
@@ -263,7 +263,7 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
   $("analysis-default-note").textContent=suggested?"CSVの最新約定秒から探索用の基準時刻を提案しています。収録行のみの分析です。取引区間・秒時刻の扱いを確認してください。":"日付と区間は原資料に照合してください。提案は取引カレンダーの検証結果ではありません。";
   $("analysis-asof").value=packet.analysis_as_of??suggested?.asOf??"";
   $("analysis-mode").value="exploratory";$("analysis-scope").value=suggested?.scope??"covered_market_interval";
-  const book=o.kind==="order_book";$("analysis-theory-options").value="";$("analysis-theory-options").placeholder=book?'{"book_history_ids":["book1","book2"],"book_history_kind":"sampled_snapshots"}':'{"statistics_window":60,"statistics_lag":3,"statistics_train_count":40,"ar1_diagnostic_max_abs_acf":"0.3"}';$("analysis-trades").hidden=book;$("analysis-trades-advanced").hidden=book;$("analysis-windows").hidden=book;$("analysis-book").hidden=!book;$("analysis-kind").textContent=(packet.dataset_kind==="synthetic"?"架空データ":"観測データ")+" / "+(book?"注文板":"約定");
+  const book=o.kind==="order_book";$("analysis-multi-row").hidden=book;$("analysis-multi").checked=!book;$("analysis-theory-options").value="";$("analysis-theory-options").placeholder=book?'{"book_history_ids":["book1","book2"],"book_history_kind":"sampled_snapshots"}':'{"statistics_window":60,"statistics_lag":3,"statistics_train_count":40,"ar1_diagnostic_max_abs_acf":"0.3"}';$("analysis-trades").hidden=book;$("analysis-trades-advanced").hidden=book;$("analysis-windows").hidden=book;$("analysis-book").hidden=!book;$("analysis-kind").textContent=(packet.dataset_kind==="synthetic"?"架空データ":"観測データ")+" / "+(book?"注文板":"約定");
   dayOptions=quickDays(packet,o);$("analysis-day").replaceChildren();for(const d of dayOptions){const opt=el("option",d.day);opt.value=d.day;$("analysis-day").append(opt)}
   $("analysis-day").value=dayOptions[0]?.day??"";
   $("analysis-workflow").value=dayOptions.length?"quick":"manual";$("analysis-workflow").disabled=!dayOptions.length;
@@ -306,10 +306,10 @@ function initAnalysis({getSchema,loadPacket,hasInput,save,archive=archiveOperati
    }else{s.book_depth=Number($("analysis-depth").value);s.max_book_age_seconds=Number($("analysis-age").value)}
    const theory={enabled:$("analysis-theory-enabled").checked,options_text:$("analysis-theory-options").value};
    if(theory.enabled)theoryOptions(o.kind,theory.options_text);
-   const token=++serial;worker=new Worker(new URL("./analysis-worker.mjs?v=0390",import.meta.url),{type:"module"});$("analysis-run").disabled=true;$("analysis-cancel").disabled=false;status("計算中…（ブラウザ内）");
-   worker.onmessage=e=>{if(token!==serial)return;const run=e.data;stop();if(!run.ok){status("分析エラー: "+run.errors.map(x=>x.message??String(x)).join(" / "));return}last=run;storeRun(run);$("analysis-download").disabled=false;$("analysis-share").disabled=!run.strategy_export;$("analysis-share-state").textContent=run.strategy_export?"ChatGPT用JSONを出力できます。自動送信は行いません。":run.strategy_export_error?"共有用JSONの生成に失敗しました。詳細結果は保存できます。":"";try{render(run,packet);status((run.theory_integration?.ok===false?"指標分析完了・理論分析はエラー。":"分析完了。")+(quick?"収録データに基づく探索分析です。":mode==="exploratory"?"探索分析です。":"時点整合性検査モードです。"))}catch(err){status("表示エラー: "+err.message)}};
+   const token=++serial;worker=new Worker(new URL("./analysis-worker.mjs?v=0391",import.meta.url),{type:"module"});$("analysis-run").disabled=true;$("analysis-cancel").disabled=false;status("計算中…（ブラウザ内）");
+   worker.onmessage=e=>{if(token!==serial)return;const run=e.data;if(run.progress){status("追加分析中… "+(run.progress.completed+1)+"/"+run.progress.total+"（"+run.progress.context_id+"）");return}stop();if(!run.ok){status("分析エラー: "+run.errors.map(x=>x.message??String(x)).join(" / "));return}last=run;storeRun(run);$("analysis-download").disabled=false;$("analysis-share").disabled=!run.strategy_export;$("analysis-share-state").textContent=run.strategy_export?("ChatGPT用JSONを出力できます。自動送信は行いません。"+(run.additional_contexts?.length?" 追加分析 "+run.additional_contexts.filter(c=>c.state==="computed").length+"件、保留・失敗 "+run.additional_contexts.filter(c=>c.state!=="computed"||!c.result?.strategy_export).length+"件。詳細はJSONに記録。":"")):run.strategy_export_error?"共有用JSONの生成に失敗しました。詳細結果は保存できます。":"";try{render(run,packet);status((run.theory_integration?.ok===false?"指標分析完了・理論分析はエラー。":"分析完了。")+(quick?"収録データに基づく探索分析です。":mode==="exploratory"?"探索分析です。":"時点整合性検査モードです。"))}catch(err){status("表示エラー: "+err.message)}};
    worker.onerror=e=>{if(token!==serial)return;stop();status("計算処理エラー: "+e.message)};
-   worker.postMessage({packet,observationSchema:getSchema(),settings:s,requests,theory});
+   worker.postMessage({packet,observationSchema:getSchema(),settings:s,requests,theory,multi_context:o.kind==="trades"&&$("analysis-multi").checked});
   }catch(e){stop();status("分析設定エラー: "+e.message)}
  };
  $("analysis-share").onclick=()=>{if(last?.strategy_export)save(JSON.stringify(last.strategy_export)+"\n","invest-strategy-analysis.json")};

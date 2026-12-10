@@ -137,4 +137,4 @@ function createStrategyExport(packet,run){
  const serialized=JSON.stringify(result);if(serialized.length>CHAR_LIMIT)throw Error("SHARE_SIZE_LIMIT_USE_FULL_BUNDLE");
  return result;
 }
-export {createStrategyExport,compact};
+export {createStrategyExport,compact,snapshotStatus};
