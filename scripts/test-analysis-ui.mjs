@@ -75,6 +75,10 @@ async function smoke(source,registry,sample,html,app,assert,theoryOptions,theory
  test("archive share export",()=>{assert(stored.bundle.strategy_export.kind==="strategy_analysis_input"&&saved.name==="invest-strategy-analysis.json")});
  test("reset prevents stale share",()=>{ctl.reset();assert(nodes["analysis-share"].disabled)});
  test("share failure retains detailed export",()=>{ctl.setPacket(csv);nodes["analysis-run"].onclick();active.onmessage({data:{...base,strategy_export_error:"fixture"}});assert(nodes["analysis-share"].disabled&&!nodes["analysis-download"].disabled&&nodes["analysis-share-state"].textContent.includes("失敗"))});
+ test("multi context checked for trade",()=>{ctl.setPacket(csv);nodes["analysis-run"].onclick();assert(posted.multi_context===true)});
+ test("single context selectable",()=>{nodes["analysis-multi"].checked=false;nodes["analysis-run"].onclick();assert(posted.multi_context===false)});
+ test("worker progress keeps run active",()=>{nodes["analysis-run"].onclick();active.onmessage({data:{progress:{completed:0,total:2,context_id:"trades-300"}}});assert(!active.terminated&&nodes["analysis-status"].textContent.includes("追加分析中"))});
+ test("multi result detailed archive projection",()=>{active.onmessage({data:{...base,strategy_export:{...share,strategy_analysis_version:"0.2"},additional_contexts:[{context_id:"trades-300",state:"computed",result:{ok:true,strategy_export:share}}]}});nodes["analysis-download"].onclick();assert(JSON.parse(saved.text).additional_contexts.length===1);nodes["analysis-share"].onclick();assert(JSON.parse(saved.text).strategy_analysis_version==="0.2")});
  return n;
 }
 console.log("OK "+await smoke(read("analysis-ui.mjs"),registry,JSON.parse(read("analysis-sample.json")),read("index.html"),read("app.mjs"),assert.ok,theoryOptions,theorySummary)+" mock UI tests");

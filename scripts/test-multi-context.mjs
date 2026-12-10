@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {supplementaryPlans,analyzeContexts} from "../docs/app/multi-context.mjs";
+async function suite(supplementaryPlans,analyzeContexts,assert){
+ const t=i=>new Date(Date.parse("2026-12-09T09:00:00+09:00")+1000*i).toISOString();
+ const b=(id,i,instrument_id="i",available=i+1)=>({id,kind:"order_book",instrument_id,market_time:{value:t(i),precision:"second",basis:"displayed"},available_at:available===null?null:t(available),data:{}});
+ const p={observations:[{id:"tr",kind:"trades",instrument_id:"i"},b("fresh",95),b("future",100),b("other",99,"j"),b("late",98,"i",101),b("old",60)]};
+ const settings={observation_id:"tr",analysis_as_of:t(100),mode:"exploratory",interval_seconds:60,segments:[{start:t(0),end:t(120)}],series_scope:"observed_rows",statistics_window:60};
+ const copy=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>assert(JSON.stringify(a)===JSON.stringify(b),JSON.stringify(a)+" != "+JSON.stringify(b));let n=0;
+ const test=(name,f)=>{try{f();n++}catch(e){throw Error(name+": "+e.message)}};
+ let ps=supplementaryPlans(p,settings);
+ test("primary width deduplicated",()=>eq(ps.map(x=>x.context_id),["trades-300","trades-900","book"]));
+ test("custom width retained plus all standard widths",()=>eq(supplementaryPlans(p,{...settings,interval_seconds:10}).length,4));
+ test("same time scope and input",()=>{for(const x of ps.filter(x=>x.kind==="trades")){eq(x.settings.analysis_as_of,settings.analysis_as_of);eq(x.settings.segments,settings.segments);eq(x.settings.series_scope,settings.series_scope);eq(x.settings.observation_id,"tr")}});
+ test("board selection rejects future other instrument and unavailable",()=>eq(ps.at(-1).settings.observation_id,"fresh"));
+ test("equal latest time not selected",()=>eq(supplementaryPlans({observations:[...p.observations,b("tie",95)]},settings).at(-1).reason,"TIED_LATEST_BOOK_NO_AUTOMATIC_SELECTION"));
+ test("old board held",()=>eq(supplementaryPlans({observations:p.observations.filter(o=>o.id!=="fresh")},settings).at(-1).reason,"LATEST_BOOK_OLDER_THAN_30_SECONDS"));
+ test("strict unknown availability held",()=>eq(supplementaryPlans({observations:[p.observations[0],b("unknown",95,"i",null)]},{...settings,mode:"point_in_time"}).at(-1).reason,"NO_TIME_ELIGIBLE_BOOK"));
+ test("no board still valid plan",()=>eq(supplementaryPlans({observations:[p.observations[0]]},settings).at(-1).reason,"NO_SAME_INSTRUMENT_BOOK"));
+ test("board primary not duplicated",()=>eq(supplementaryPlans(p,{...settings,observation_id:"fresh"}),[]));
+ const data={packet:p,settings,requests:["ma.sma"],theory:{enabled:true,options_text:'{"ou_lag":3}'},multi_context:true},before=JSON.stringify(data),calls=[],progress=[];
+ const analyze=async d=>{calls.push(copy(d));return {ok:true,settings:d.settings,results:[],strategy_export:{kind:"strategy_analysis_input",strategy_analysis_version:"0.1",analysis:d.settings}}};
+ const r=await analyzeContexts(data,analyze,x=>progress.push(x));
+ test("one file and separate contexts",()=>{eq(r.strategy_export.strategy_analysis_version,"0.2");eq(r.strategy_export.additional_contexts.map(x=>x.context_id),["trades-300","trades-900","book"]);eq(r.strategy_export.analysis.interval_seconds,60);eq(r.additional_contexts.length,3);eq(r.strategy_export.context_policy.cross_context_synchronization,"not_established")});
+ test("supplemental options reset and board requests selected",()=>{eq(calls.length,4);eq(calls[0].theory.options_text,data.theory.options_text);assert(calls.slice(1).every(c=>c.theory.options_text===""&&c.multi_context===false));assert(calls.at(-1).requests.every(x=>x.startsWith("book.")));eq(progress.length,3)});
+ test("input unchanged",()=>eq(JSON.stringify(data),before));
+ const f=await analyzeContexts(data,async d=>d.settings.interval_seconds===300?{ok:false,errors:[{message:"fixture"}]}:analyze(d));
+ test("partial failure explicit",()=>{eq(f.ok,true);eq(f.strategy_export.additional_contexts[0].state,"failed");eq(f.strategy_export.additional_contexts[1].state,"computed")});
+ const q=await analyzeContexts(data,async d=>d.settings.interval_seconds===300?{ok:true,settings:d.settings,strategy_export_error:"fixture"}:analyze(d));
+ test("projection failure explicit",()=>eq(q.strategy_export.additional_contexts[0].state,"projection_failed"));
+ const k=await analyzeContexts({...data,multi_context:false},analyze);
+ test("single export backward compatible",()=>{eq(k.strategy_export.strategy_analysis_version,"0.1");eq(k.additional_contexts,undefined)});
+ const big=await analyzeContexts(data,async d=>({ok:true,settings:d.settings,strategy_export:{text:"x".repeat(700000)}}));
+ test("capacity failure keeps primary and detail",()=>{eq(big.ok,true);eq(big.strategy_export,null);eq(big.strategy_export_error,"MULTI_CONTEXT_SHARE_SIZE_LIMIT");eq(big.additional_contexts.length,3)});
+ return n;
+}
+console.log("OK "+await suite(supplementaryPlans,analyzeContexts,assert.ok)+" multi-context tests");
