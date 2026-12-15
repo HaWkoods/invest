@@ -121,3 +121,11 @@ dialog input,dialog select{width:115px;cursor:auto}.close{min-width:32px}
  .evidence .dim,.evidence summary span{font-size:11px}
  .controls{flex-wrap:wrap}
 }
+@media(max-width:780px){
+ .top{flex-wrap:wrap;gap:0;height:auto;padding-top:10px}
+ nav{order:3;width:100%;height:45px;gap:22px;font-size:13px}
+}
+@media(max-width:510px){
+ nav{justify-content:space-between;gap:0;font-size:12px}
+ .note a.link{white-space:normal}
+}

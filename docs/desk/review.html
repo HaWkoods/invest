@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>戦略比較｜Invest</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="review.css">
+<script type="module" src="review.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a href="./" class="brand"><img src="mark.svg" alt="" width="29" height="29">Invest</a>
+    <nav aria-label="メイン"><a href="./">模擬取引</a><a href="review.html" aria-current="page">戦略比較</a><a href="../app/">ファイル分析</a><a href="../">学習サイト</a></nav>
+    <button class="outline icon" id="guide-button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12 12 13.5M12 16.5v.1"/></svg>検証方法</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <div>
+      <div class="heading"><h1>戦略比較</h1><span class="demo" id="source">架空データ</span></div>
+      <p class="dim" id="description">同じ区間で2つの戦略と見送りを比較します。</p>
+    </div>
+    <div class="controls">
+      <button id="upload" class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>履歴CSV</button>
+      <button id="prefs" class="icon primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="2.6"/><circle cx="14" cy="17" r="2.6"/></svg>条件設定</button>
+    </div>
+  </div>
+  <noscript>戦略比較にはJavaScriptを有効にしてください。</noscript>
+  <p id="alert" role="alert" hidden></p>
+  <div id="results" hidden>
+    <section class="panel verdict" aria-labelledby="selection" aria-live="polite">
+      <div class="signal">
+        <svg id="flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg>
+        <div><div class="caption" id="selection">選定結果</div><strong id="pick"></strong></div>
+      </div>
+      <div class="explain"><p id="why-pick"></p><p class="dim" id="basis"></p></div>
+      <button class="link" id="pick-button">選定過程を見る <span aria-hidden="true">→</span></button>
+    </section>
+    <div class="range">
+      <div id="phases" role="group" aria-label="表示する期間">
+        <button data-phase="0">候補選び <span></span></button>
+        <button data-phase="1">検証 <span></span></button>
+        <button data-phase="2">最終評価 <span></span></button>
+      </div>
+      <span id="range-label" class="dim"></span>
+    </div>
+    <div class="columns">
+      <section class="panel matrix" aria-labelledby="comparison-title">
+        <div class="sectionhead">
+          <h2 id="comparison-title">戦略別の成績</h2>
+          <span class="dim">費用控除後・円</span>
+        </div>
+        <div class="table-head gridrow" aria-hidden="true">
+          <span>戦略</span><span>期限</span><span>平均純損益 / 区間</span><span class="error-col">標準誤差</span><span>約定数</span><span class="sum-col">純損益合計</span>
+        </div>
+        <div id="matrix" role="group" aria-label="内訳を表示する戦略を選択"></div>
+        <div class="under"><p id="conditions"></p><p id="comparison-note"></p></div>
+      </section>
+      <section class="panel breakdown" id="detail" aria-labelledby="detail-title" tabindex="-1">
+        <div class="sectionhead"><h2 id="detail-title"></h2><span class="tag" id="detail-label"></span></div>
+        <div id="insight" aria-live="polite"></div>
+        <div id="distribution">
+          <div class="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true" id="donut"></svg>
+            <div><strong id="fill-count"></strong><span class="caption">約定件数</span></div>
+          </div>
+          <div id="keys"></div>
+        </div>
+        <p id="no-rates" hidden></p>
+        <div class="figures" id="numbers"></div>
+        <div class="detail-bottom"><span class="dim" id="unfilled"></span><button id="show-history" class="link">明細を見る →</button></div>
+      </section>
+    </div>
+    <p class="dim" id="caveat"></p>
+    <section class="panel audit" id="audit" aria-label="戦略の検査">
+      <div class="tabs">
+        <div id="tab-buttons">
+          <button data-panel="selection-log">選定過程</button>
+          <button data-panel="probabilities">確率の検証</button>
+          <button data-panel="history">取引明細</button>
+        </div>
+        <span class="dim" id="inspected"></span>
+      </div>
+      <div id="selection-log"></div>
+      <div id="probabilities" hidden></div>
+      <div id="history" hidden>
+        <div class="history-actions">
+          <label>絞り込み <select id="filter">
+            <option value="orders">注文した区間</option><option value="all">全区間</option>
+            <option>利確</option><option>損切</option><option>期限</option><option>未約定</option>
+            <option>制約</option><option>対象外</option><option>不明</option><option>停止</option><option>見送り</option>
+          </select></label>
+          <div class="pages"><span id="page-info" class="dim" role="status"></span>
+          <button id="prev" aria-label="前の10件">‹</button><button id="next" aria-label="次の10件">›</button></div>
+        </div>
+        <div id="rows"></div>
+        <p class="note" id="footnote"></p>
+      </div>
+    </section>
+  </div>
+  <footer><span>実市場での収益性は未検証です。データはこのページ内だけで処理し、保存・送信・発注は行いません。</span>
+    <a href="https://github.com/HaWkoods/invest/blob/main/docs/strategy-review.md" target="_blank" rel="noopener noreferrer">計算仕様 v0.3 ↗</a>
+  </footer>
+</main>
+<dialog id="config" aria-labelledby="prefs-title">
+  <form id="form" autocomplete="off">
+    <div class="sectionhead"><h2 id="prefs-title">比較条件</h2><button type="button" class="close" aria-label="閉じる">×</button></div>
+    <p>すべての戦略で同じ仮の取引条件を使います。実際の口座情報は不要です。</p>
+    <label>取引数量（株）<select name="size"><option>100</option><option>200</option><option>300</option><option>500</option></select></label>
+    <label>往復費用（円 / 100株）<input type="number" name="fee" min="0" max="1000000" required></label>
+    <label>資金枠（円）<input type="number" name="capital" min="0" max="1000000000" required></label>
+    <label>1回の損失上限（円）<input type="number" name="risk" min="0" max="1000000" required></label>
+    <label>1日の損失上限（円）<input type="number" name="daily" min="0" max="1000000" required></label>
+    <p>基準を飛び越える値動きでは、上限を超える損失も起こります。条件は模擬取引画面から独立しています。</p>
+    <div class="actions"><button type="button" id="reset-config">初期値に戻す</button><button type="submit" class="primary">再計算</button></div>
+  </form>
+</dialog>
+<dialog id="input" aria-labelledby="file-title">
+  <form id="file-form" autocomplete="off">
+    <div class="sectionhead"><h2 id="file-title">板履歴を読み込む</h2><button type="button" class="close" aria-label="閉じる">×</button></div>
+    <p>検証利用が許可された、5秒ごとの最良気配・現値・VWAPの専用CSVを使います。kabuステーション由来の情報や口座情報は使用できません。</p>
+    <details><summary>列名と収録条件</summary>
+      <code id="columns"></code>
+      <p>UTF-8、カンマ区切り、引用符なし。上から日付、利用可能時刻（日本時間）、銘柄、呼値区分、現値、VWAP、最良買値、最良売値、買数量、売数量。日付は YYYY-MM-DD、時刻は HH:MM:SS、価格は円、数量は株です。</p>
+      <p>2026年の東証営業日で20日以上。候補の検証には、検証期間だけで10日以上の約定が必要です。単一の時系列で、同じ銘柄の連続68行を1区間とします。9時から11時30分未満、12時30分から15時25分未満の通常気配に限ります。区分はTOPIX500が fine、その他の内国普通株が standard。見本は S01 と demo を使用します。</p>
+      <p>数値は正の十進数で15桁以内、10億未満。数量は整数。24 MiB・204,000行まで。異なる日に区間数が異なっても構いません。通常の歩み値CSVは<a href="../app/">ファイル分析</a>へ。</p>
+    </details>
+    <button type="button" class="link" id="example">架空データの見本を保存（CSV） ↓</button>
+    <input id="file" aria-label="専用CSVファイル" type="file" accept=".csv,text/csv" required>
+    <label class="attest"><input type="checkbox" id="permit" required>検証利用の許可を確認済みで、各時点で利用できた情報だけを含みます。</label>
+    <p id="file-status" role="alert"></p>
+    <p>再読み込みか「架空例に戻す」で、読み込んだデータを画面から消去します。</p>
+    <div class="actions"><button type="button" id="restore">架空例に戻す</button><button type="submit" class="primary" id="load">読み込む</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="sectionhead"><h2 id="guide-title">戦略の検証方法</h2><button type="button" class="close" aria-label="閉じる">×</button></div>
+  <h3>同じ区間で比較</h3>
+  <p>気配差が1刻みで、最良買数量が最良売数量の1.5倍以上なら次の2条件を調べます。それぞれ1分・3分・5分の保有期限を試します。銘柄や区間を戦略ごとに選び直すことはありません。</p>
+  <p><b>上昇追随</b>　現値がVWAPを上回り、30秒で2刻み以上上昇。利確は指値の6刻み上、損切りは4刻み下です。<br>
+  <b>押し目反発</b>　現値がVWAPより2刻み以上低く、30秒で1刻み以上上昇。利確は指値の4刻み上、損切りは3刻み下です。</p>
+  <h3>約定の仮定</h3>
+  <p>各区間の30秒目の最良売気配を指値とし、5秒後の売り板で全数を買える場合だけ約定します。損切り水準まで買い板が下がれば撤回します。その後5秒ごとに最良買気配で先に達した基準を判定し、どちらにも届かなければ期限で決済します。途中の値動きや待ち行列は扱いません。</p>
+  <p>売りは100株単位で分割できます。期限時に売り切れなければ、その戦略は該当期間の以後の計算を止め、平均も保留します。見送り・条件外・制約・未約定の区間は純損益0円です。往復費用は約定時に一度だけ引きます。</p>
+  <h3>選び方と限界</h3>
+  <p>日付順に50%・25%・25%を目安に分けます。最初の期間で平均純損益が最大の1案に絞り、次の期間で平均から標準誤差の2倍を引いてもプラスなら選定します。候補選びと検証には、それぞれ約定20件以上、約定日10日以上が必要です。最終評価の数字は選定に使いません。</p>
+  <p>標準誤差は日内の依存を考慮した参考値です。少数の日付、日をまたぐ依存、6案の比較、設定の試行錯誤があるため、統計的な有意性や将来の利益は保証できません。</p>
+  <p>架空例は上昇傾向を含む人工的な経路です。模擬取引画面とは、標本と買いの時刻、平均の分母が異なります。</p>
+  <a href="https://github.com/HaWkoods/invest/blob/main/docs/strategy-review.md" target="_blank" rel="noopener noreferrer">計算式と検証上の制約 ↗</a>
+</dialog>
+</body>
+</html>

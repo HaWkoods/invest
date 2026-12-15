@@ -2,11 +2,12 @@
 
 日本株の日中取引を対象に、リスクと費用を考慮して戦略を比較し、見送りを含む判断を検証する。
 
-[監視・模擬売買デモ](https://hawkoods.github.io/invest/desk/) · [ファイル分析](https://hawkoods.github.io/invest/app/) · [学習サイト](https://hawkoods.github.io/invest/)
+[監視・模擬売買デモ](https://hawkoods.github.io/invest/desk/) · [戦略比較](https://hawkoods.github.io/invest/desk/review.html) · [ファイル分析](https://hawkoods.github.io/invest/app/) · [学習サイト](https://hawkoods.github.io/invest/)
 
 公開デモは架空相場のみで動作する。実市場の予測性能・収益性は未検証。本人のPCで使う証券API連携部分、認証情報、受信データ、本人の取引情報は公開しない。自動発注なし。
 
 - [デモの操作と計算仕様](docs/desk-design.md)
+- [6つの戦略条件と見送りの比較、時系列分割、専用CSV](docs/strategy-review.md)
 
 - [共通作業指示（ChatGPT・開発エージェント）](AGENTS.md)
 - [制作規約](docs/production-rules.md)

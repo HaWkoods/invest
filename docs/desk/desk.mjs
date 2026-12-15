@@ -112,7 +112,7 @@ function showStats(){
   const rows=Object.entries(stats).map(([k,r])=>[rules[k].label,r.n,r.take,r.stop,r.timeout,r.missed,r.unknown,signed(r.mean),fmt(r.se)]);
   rows.push(["見送り","—","—","—","—","—","—","0","—"]);
   $("stats").innerHTML=table(["戦略","機会","利確","損切り","期限","未約定","不明","平均純損益（円）","標準誤差（円）"],rows)+
-  '<div class="note">'+cfg.size+'株・最長'+cfg.minutes+'分・往復費用 '+cfg.fee+'円 / 100株。利確・損切りは先に触れた基準で分類します。<br>各戦略の条件に合わせた上昇傾向のある架空経路を120本ずつ生成し、最良売気配で買い、最良買気配で決済しました。戦略ごとに開始条件が異なります。表示値はこの人工的な相場だけの集計で、実市場の予測や戦略間の優劣を示しません。損失枠による採否は集計後に判定します。</div>';
+  '<div class="note">'+cfg.size+'株・最長'+cfg.minutes+'分・往復費用 '+cfg.fee+'円 / 100株。利確・損切りは先に触れた基準で分類します。<br>各戦略の条件に合わせた上昇傾向のある架空経路を120本ずつ生成し、最良売気配で買い、最良買気配で決済しました。戦略ごとに開始条件が異なります。表示値はこの人工的な相場だけの集計で、実市場の予測や戦略間の優劣を示しません。損失枠による採否は集計後に判定します。<br><a class="link" href="review.html">共通の区間で6通りの戦略と見送りを比較する →</a></div>';
 }
 function render(){
   text("clock",time(frame));text("play",frame===LAST?"終了":timer?"Ⅱ 停止":"▶ 再生");
