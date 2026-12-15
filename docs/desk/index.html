@@ -48,7 +48,13 @@
       <div class="decision">
         <div class="sectionhead"><div class="heading"><span id="badge"></span><h3 id="rule"></h3></div><span id="term"></span></div>
         <p id="why"></p>
+        <details id="evidence" class="evidence">
+          <summary>判定の内訳 <span id="check-summary"></span></summary>
+          <div id="checks"></div>
+          <p class="dim">各列の4条件がすべて揃うと、数量・費用・損失枠と架空検証の結果を確認します。模擬相場の1刻みは1円です。</p>
+        </details>
         <div id="prices" class="prices"></div>
+        <p id="cash" class="dim"></p>
         <div class="outcome" id="outcome">
           <div><div class="caption">模擬平均損益 <span id="unit"></span></div><strong id="average"></strong></div>
           <div class="split"><div class="caption" id="label"></div><div class="meter" aria-hidden="true"><i id="up"></i><i id="down"></i><i id="neutral"></i></div><div id="legend"></div></div>
@@ -71,7 +77,7 @@
       <p>売買の気配差が1円以内で、最良買い数量と最良売り数量の差を両者の合計で割った値（QI）が20%以上のときに、次の2条件を調べます。</p>
       <p><b>上昇追随</b>　現在値が出来高加重平均価格（VWAP）を上回り、30秒で2円以上上昇。模擬買値から6円上を利確、4円下を損切りの基準にします。</p>
       <p><b>押し目反発</b>　現在値がVWAPより2円以上低く、30秒で1円以上反発。模擬買値から4円上を利確、3円下を損切りの基準にします。</p>
-      <p><b>見送り</b>　最良売気配で全株買えない場合、想定損失が残りの損失枠を超える場合、または模擬平均損益から標準誤差の2倍を引いた値が0円以下なら見送ります。デモ用の基準です。</p>
+      <p><b>見送り</b>　最良売気配で全株買えない場合、利確基準で純利益が残らない場合、想定損失が残りの損失枠を超える場合、または模擬平均損益から標準誤差の2倍を引いた値が0円以下なら見送ります。デモ用の基準です。価格の下の損益は、その価格で全数を決済できた場合の費用込み試算です。</p>
       <p><b>決済</b>　次の時点から5秒ごとに最良買気配を確認し、利確・損切り・期限の順で判定します。数量不足なら残りを次の時点に繰り越します。価格が飛ぶと想定損失を超えます。売買は100株単位です。</p>
       <p><b>再生</b>　架空の15分を5倍速で再生します。開始前の60秒からVWAPを計算します。再生の初期化やページの再読み込みで模擬保有・決済履歴が消えます。</p>
       <a href="https://github.com/HaWkoods/invest/blob/main/docs/desk-design.md">計算仕様と検証上の制約 ↗</a>

@@ -1,6 +1,9 @@
 // Public teaching model. No account data or real market feed.
 import {parseDecimal, sub, add, div, rationalValue} from "../app/arithmetic.mjs";
 
+import {rules,checkSignal,scenario} from "./screen.mjs";
+export {rules};
+
 export const STEP = 5, LAST = 180;
 export const defaults = Object.freeze({minutes:3, size:200, fee:20, risk:1500, daily:4000});
 export const symbols = [
@@ -10,10 +13,6 @@ export const symbols = [
   ["S04","若葉通信",923,925,"flat"],
   ["S05","白樺物流",2150,2150,"gap"]
 ].map(([code,name,base,previous,kind])=>({code,name,base,previous,kind}));
-export const rules = {
-  trend:{label:"上昇追随",take:6,stop:4,refs:["T-0010","T-0015","T-0038"]},
-  rebound:{label:"押し目反発",take:4,stop:3,refs:["T-0009","T-0015","T-0038"]}
-};
 export function settings(input) {
   const {minutes,size,fee,risk,daily}=input;
   if(![1,3,5].includes(minutes)||![100,200,300,500].includes(size)||
@@ -61,21 +60,12 @@ export function generate(s,seed=31,count=LAST) {
   return path.slice(12);
 }
 export function inspect(q){
-  const book=bookStats(q.bid,q.ask,q.bidQty,q.askQty);
-  if(!book||![q.price,q.delta,q.vwap].every(Number.isFinite)||q.vwap<=0||q.price<=0)
-    return {state:"missing",reason:"板または価格の観測が不足しています。"};
-  if(book.spread>1)return {state:"skip",reason:"売買の気配差が1円を超えています。"};
-  const trend=q.price>q.vwap && q.delta>=2, dip=q.price<=q.vwap-2 && q.delta>=1;
-  if(!trend&&!dip)return {state:"wait",reason:"直近30秒の上昇幅とVWAPの条件を待っています。"};
-  if(book.qi<.2)return {state:"wait",reason:"買い板の数量優位が基準の20%に届いていません。"};
-  return {state:"signal",rule:trend?"trend":"rebound",
-    reason:trend?"VWAPを上回り、直近30秒で2円以上上昇。":"VWAPを2円以上下回る位置で、直近30秒に1円以上反発。"};
+  if(!Number.isFinite(q?.delta))return {state:"missing",reason:"30秒前の価格が不足しています。",checks:[]};
+  return checkSignal({...q,base:q.price-q.delta},"demo");
 }
 export function levels(q,rule,cfg) {
-  const r=rules[rule];
-  return {entry:q.ask,target:q.ask+r.take,stop:q.ask-r.stop,
-    loss:r.stop*cfg.size+cfg.fee*cfg.size/100,
-    deadline:q.i+cfg.minutes*60/STEP};
+  const plan=scenario(q,rule,"demo",cfg);
+  return plan&&{...plan,deadline:q.i+cfg.minutes*60/STEP};
 }
 export function exitReason(p,q) {
   if(q.code!==p.code||q.i<=p.opened||!bookStats(q.bid,q.ask,q.bidQty,q.askQty))return null;
@@ -94,6 +84,7 @@ export function sample(path,cfg) {
   const first=path[0],r=inspect(first);
   if(r.state!=="signal")return null;
   if(first.askQty<cfg.size)return {rule:r.rule,reason:"未約定",net:0};
+  if(!levels(first,r.rule,cfg))return {rule:r.rule,reason:"不明",net:null};
   const p=makePosition(first,r.rule,cfg);
   let net=0;
   for(const q of path.slice(1)){
@@ -136,10 +127,12 @@ export function decide(q,cfg,stats,a) {
   const r=inspect(q);
   if(r.state!=="signal")return r;
   const plan=levels(q,r.rule,cfg),e=stats[r.rule];
+  if(!plan)return {...r,state:"missing",reason:"候補価格が呼値の範囲外です。"};
   const skip=reason=>({...r,plan,state:"skip",reason});
   if(a.used.get(q.code)===q.i)return skip("同一時点での再購入はできません。");
   if(q.askQty<cfg.size)return skip("最良売気配の数量が不足しています。");
   if(plan.deadline>LAST)return skip("再生終了までに保有期限を確保できません。");
+  if(plan.profit<=0)return skip("利確基準で決済しても往復費用を回収できません。");
   if(plan.loss>cfg.risk)return skip("1取引の想定損失が上限を超えます。");
   const reserved=[...a.positions.values()].reduce((sum,p)=>sum+(p.entry-p.stop)*p.left+p.fee*p.left/100,0);
   if(reserved+plan.loss>cfg.daily+Math.min(0,a.realized))return skip("本日の残りの損失枠が不足しています。");

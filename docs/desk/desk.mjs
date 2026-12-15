@@ -64,8 +64,22 @@ function detail(){
   text("rule",rule?rules[rule].label:"新規取引を保留");
   text("term",p?"決済期限 "+time(p.deadline):"最長 "+cfg.minutes+"分");
   text("why",p?p.pending?"決済待ちの残数があります。":"最良買気配で評価。利確・損切り・期限に達すると自動で模擬決済します。":d.reason);
+  const checks=d.checks??[];
+  $("evidence").hidden=!!p||!checks.length;
+  if(!p&&checks.length){
+    const passed=k=>checks.filter(c=>c[k]).length;
+    text("check-summary","追随 "+passed("trend")+"/4　反発 "+passed("rebound")+"/4");
+    const status=(row,key,i)=>'<span class="'+(row[key]?"pos":"dim")+'">'+(row[key]?"✓ ":"× ")+row.requirements[i]+'</span>';
+    $("checks").innerHTML=table(["条件","観測値","上昇追随","押し目反発"],checks.map(c=>
+      [c.label,fmt(c.value)+c.unit,status(c,"trend",0),status(c,"rebound",1)]));
+  }else $("checks").replaceChildren();
   $("prices").hidden=!plan;
   $("prices").innerHTML=plan?quoteMetric(p?"取得単価":"買値候補",plan.entry)+quoteMetric("利確基準",plan.target,"pos")+quoteMetric("損切り基準",plan.stop,"neg"):"";
+  $("cash").hidden=!plan;
+  if(plan){
+    const n=p?.left??cfg.size, net=price=>p?pnl(p,price):price===plan.target?plan.profit:-plan.loss;
+    text("cash",n+"株の純損益　利確時 "+signed(net(plan.target))+"円　損切り時 "+signed(net(plan.stop))+"円　往復費用 "+fmt((p?.fee??cfg.fee)*n/100)+"円込み");
+  }
   const e=stats[rule];$("outcome").hidden=!e||!!p;
   if(e&&!p){
     text("unit","/ "+cfg.size+"株");text("average",signed(e.mean)+" 円");$("average").className=tone(e.mean);

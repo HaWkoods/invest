@@ -106,3 +106,18 @@ dialog input,dialog select{width:115px;cursor:auto}.close{min-width:32px}
  #tab-buttons{width:100%;justify-content:space-between;gap:6px}.tabs{padding-inline:11px}.sectionhead{gap:6px}
  #why{font-size:13px}footer{flex-wrap:wrap}.empty,.note{padding:17px}dialog{padding:16px}
 }
+
+.evidence{margin:-4px 0 13px;font-size:13px;color:var(--soft);min-width:0}
+.evidence summary{cursor:pointer;padding:5px 0;color:var(--blue);font-weight:600}
+.evidence summary span{float:right;font-weight:500;font-size:12px;color:var(--soft)}
+.evidence table{font-size:12px;width:100%;margin:5px 0}
+.evidence th,.evidence td{padding:7px 5px}
+.evidence th:first-child,.evidence td:first-child{padding-left:0}
+.evidence .dim,#cash{font-size:12px;line-height:1.7}
+#cash{margin:7px 0;color:var(--soft)}
+@media(max-width:480px){
+ .evidence table{font-size:11px;white-space:normal}
+ .evidence td,.evidence th{padding:6px 3px}
+ .evidence .dim,.evidence summary span{font-size:11px}
+ .controls{flex-wrap:wrap}
+}
