@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>歩み値の過去検証 0.5｜Invest Replay</title>
+<link rel="icon" href="../desk/mark.svg">
+<link rel="stylesheet" href="./replay.css?v=755ba2430688">
+<script defer src="./replay.js?v=72123df426e0"></script>
+</head>
+<body>
+<header><div>
+<a class="brand" href="../"><img alt="" width="29" height="29" src="../desk/mark.svg">Invest</a>
+<nav aria-label="メイン"><a href="../desk/">模擬取引</a><a href="../desk/review.html">戦略比較</a><a href="./" aria-current="page">過去検証</a><a href="../app/">ファイル分析</a><a href="../">学習サイト</a></nav>
+<span class="local">ブラウザ内で計算</span>
+</div></header>
+<noscript>過去検証にはJavaScriptを有効にしてください。</noscript>
+<main>
+<div class="bar"><h1>歩み値の過去検証</h1><span class="accent">Invest Replay　0.5</span></div>
+<p>「Data」フォルダを選ぶと、下の階層も含めてCSVを点検します。SBI形式の TickChart（歩み値）と TimeChart（日足）に対応しています。歩み値のみでも試算できます。</p>
+<article>
+<div class="actions"><button class="primary" id="dir">フォルダを追加</button><button id="choose">CSVを追加</button><button type="button" id="example">架空データで試す</button><button id="reset">表示をクリア</button></div>
+<input type="file" webkitdirectory multiple id="folder" hidden><input type="file" multiple accept=".csv,.txt" id="pick" hidden>
+<label class="overlapMode"><input type="checkbox" id="collapse" checked>重なる歩み値を照合し、同じ日は1回だけ使う</label>
+<small>別の日に取得したCSVを一緒に読み込めます。内容の異なる有効な記録は合算しません。オフにすると旧版と同じく重複日を除外します。</small>
+<progress id="prog" hidden></progress><div id="status" role="status">未読込　·　元ファイルの変更・外部送信・自動保存はありません。</div>
+<small>ブラウザの確認画面では選んだフォルダへのアクセスを許可してください。利用権限のあるCSVと任意のグループ設定だけを入れたフォルダを選んでください。</small>
+<small id="groupStatus" role="status"></small>
+<details id="groupHelp"><summary>銘柄名とグループを設定する（任意）</summary>
+<p>Data フォルダに Invest-Replay-Groups.txt を入れておくと、CSVと同時に銘柄名とグループを読み込めます。「CSVを追加」から設定ファイルだけを追加することもできます。</p>
+<p>1行につき区分、4文字の銘柄コード、表示名の順にタブで区切ります。区分は「第一優先」「第二優先」「比較用」「追加」のいずれかです。UTF-8で保存してください。設定はこのタブでのみ使用し、再読み込みで解除します。</p></details>
+</article>
+<article id="work">
+<div class="actions"><button id="run" class="primary" disabled>過去検証を実行</button><small>9時15分の買いと9時30分の売りを仮定し、銘柄ごとに1日1回の試算を行います。</small></div>
+<p id="sampleNotice" hidden>架空データの例です。ご自身のCSVに切り替えるには「表示をクリア」を押してください。</p>
+<section id="results" hidden>
+<div class="bar"><div class="actions views"><button id="rankTab" aria-pressed="true">投資順位</button><button id="choiceTab" aria-pressed="false">戦略候補</button><button id="allTab" aria-pressed="false">全期間の比較</button></div><button id="share" type="button">比較と診断をコピー</button></div>
+<div class="actions inputs">
+<label id="groupField" hidden>対象<select id="group"><option value="0">歩み値の全銘柄</option><option value="1">優先銘柄</option><option value="2">比較用・その他</option><option value="3">追加銘柄</option><option value="4">優先＋追加銘柄</option></select></label>
+<label>銘柄を絞り込み<input id="filterCode" type="search" placeholder="コード・銘柄名" maxlength="36"></label>
+<label id="dateField">検証の基準日<select id="through"><option value="">最新日まで</option></select></label>
+<label id="periodField" hidden>判定幅 × 観測上限<select id="mode"><option value="observed" selected>1分 × 60秒（0.2）</option><option value="wide">3分 × 60秒</option><option value="wait">1分 × 180秒</option><option value="wideWait">3分 × 180秒</option><option value="strict">0.1　旧条件で比較</option></select></label>
+<label>往復費用（円／100株）<input type="number" id="cost" value="100" step="0.01" min="0" max="1000000"></label>
+</div>
+<small id="selectionNote"></small>
+<small id="calendarHint"></small><small id="overlapNote"></small>
+<p id="inputWarning" role="status" hidden></p>
+<div id="rankBody" hidden>
+<section id="ranks" hidden aria-label="過去検証の投資順位">
+ <div class="rankTop">
+  <div class="indication"><span id="rankKind">過去検証</span><h2 id="rankTitle" aria-live="polite"></h2></div>
+  <div id="rankFactors"></div>
+ </div>
+ <div id="rankCalendar"></div>
+ <div class="rankBar">
+  <div><b id="rankScope"></b><small id="rankExplain"></small></div>
+  <label for="band">株価帯<select id="band"><option value="all">すべて</option><option value="three">100円以上 1,000円未満</option><option value="low">100円未満</option><option value="high">1,000円以上</option><option value="unknown">判定不能</option></select></label>
+ </div>
+ <div id="rankList"></div>
+ <div id="queue"></div>
+ <div id="stopped"></div>
+ <div id="rest"></div>
+ <details class="method rankHow"><summary>順位の計算方法と、追加検証の優先順</summary>
+  <p><b>売買の仮定</b>　100株の現物買いを1銘柄につき1日1回まで仮定します。9時15分にVWAPで判定し、買いは9時15分01秒、時間決済は9時30分01秒から観測します。各銘柄を開くと判定区間と観測上限を確認できます。最初に記録された約定秒の合計が100株以上なら、買いはその秒の最高値、売りは最低値です。板や注文の優先順位は再現できません。</p>
+  <p><b>候補を固定</b>　「戦略候補」と同じ前半の8案から選びます。前半の最大利益を1回引いても黒字で、3回以上完了した案が探索対象です。各期間20回以上の完了、該当日の買いと決済に不明がないことが順位の必要条件です。1日1回なので20回は20日以上です。検証・最終確認に共通日付の未収録や除外があれば保留します。判定材料不足と条件不成立は試算しません。日足の照合は別の点検です。</p>
+  <p><b>評価額</b>　完了した1回あたりの費用控除後の平均損益から、標準誤差に比較数に応じた係数を掛けた額を引きます。係数は √(2 log(8 × K / 0.05))。K は基準日までに歩み値がある全銘柄数です。検証と最終確認でそれぞれ評価額が正、最大利益の1回を除いても黒字、5連敗未満の案に限り、検証期間の評価額が高い順に並べます。0.1円単位で同順位、0円は見送りです。ばらつきを評価できない場合は保留します。最終確認は採否に使うため、その成績は独立した評価には使えません。</p>
+  <p><b>追加検証の優先順</b>　仮候補のうち資料や件数が不足する銘柄を、買い・決済不明が少ない順、後の2期間のうち少ない方の完了数が多い順、後の2期間の完了合計が多い順、コード順に表示します。この順番に損益額は使いません。株価帯は基準日以前の各銘柄の最終記録日の最後の約定秒で分類します。同一秒に複数の株価帯がある場合やその日を除外した場合は判定不能です。時価総額は判定しません。</p>
+  <p><b>限界</b>　係数、必要件数、連敗数は試作用です。各日が独立と仮定した標準誤差を使います。銘柄間の相関、繰り返しの試行、値動きによる資料の偏りに対する保証はありません。評価額は95％信頼下限や将来の予測値として使えません。税・資金枠・発注制約、約定の滑りや気配差は個別に再現しません。必要に応じて往復費用を調整してください。実戦での有効性は未検証です。発注機能はありません。</p>
+ </details>
+</section>
+<section id="review" hidden>
+<div class="bar compact"><h2>銘柄別の戦略候補</h2><div class="actions"><label for="pickFilter">候補の表示</label><select id="pickFilter"><option value="all">すべて</option><option value="picked">仮候補あり</option><option value="unresolved">件数・観測不足</option><option value="skip">見送り</option></select><button id="countsButton" type="button">検証件数を表示</button></div></div>
+<div id="phaseLine"></div><div id="choiceStats"></div>
+<p id="researchNote" role="status"></p>
+<small id="countsNote" hidden>対象グループの銘柄コード・検証件数と仮候補の有無を表示しています。「候補の表示」による絞り込みは反映されません。価格、損益額、ファイル名は含みません。Ctrl+C でコピーできます。</small>
+<textarea id="countsBox" rows="6" readonly hidden aria-label="検証用の件数"></textarea>
+<details class="method"><summary>8案から1案を選ぶ手順と、見送る基準</summary>
+<p><b>期間を分ける</b>　読み込んだ全銘柄の歩み値の日付を古い順に並べ、前半で候補を選び、続く4分の1で検証し、最後の4分の1で最終確認します。境界は端数切り捨てで、25日なら12日・6日・7日です。銘柄を絞っても境界は同じです。「最新日まで」では新しい日付を追加すると境界を再計算します。基準日を指定すると、その後の日付を候補選び・順位から外します。</p>
+<p><b>前半だけで候補を決める</b>　上昇継続とVWAP回復、判定幅1分と3分、観測上限60秒と180秒を組み合わせます。各案とも1日1回まで、100株の買いと売りを仮定します。往復費用の初期値は100円です。前半に3回以上完了し、該当日の買い・決済に不明がなく、最大利益の1回を除いても費用控除後の合計が0円を上回る案を残します。全日見送りは0円です。</p>
+<p>最大利益を1回除いた合計が最も高い案を仮候補とします。同点なら完了数の多い案、観測上限の短い案、判定幅の短い案、上昇継続の順に優先します。候補は各銘柄で最大1つ。該当案がなければ、見送り、件数不足、観測不足、判定不能の理由を表示します。</p>
+<p><b>残りの期間で確かめる</b>　同じ仮候補が検証・最終確認の両方で上記の条件を満たすと「再確認候補」です。後から別の案に入れ替えません。各期間3回は探索用の暫定基準です。従来の標本条件である各期間20回以上・10日以上の充足も別に示します。いずれの表示も将来の利益や実際の約定を保証しません。</p>
+<p><b>不明の扱い</b>　条件に該当して買いまたは売りを観測できない日は、0円で補わず期間合計・日平均・最大下落の集計を保留します。1回平均とその標準誤差は完了分だけの値です。判定材料の不足や条件不成立では売買せず、日平均の分母にその日を含めます。重複などで除外した日は分母に含めません。最大下落は決済後の累積損益の最高値からの最大下落額です。</p>
+<p>銘柄間の表示順は仮候補の有無と登録順です。費用や条件を変えながら結果を見た場合は、新しい期間で再検証してください。この画面は研究用です。</p>
+</details>
+<small>各期間の金額は費用控除後の合計です。銘柄を開くと8案の内訳や売買条件を確認できます。</small>
+<div id="choices"></div>
+</section>
+<section id="historyPanel" hidden>
+<small id="shareNote" role="status">診断には銘柄コード、件数、除外理由が入ります。ファイル名、約定値、損益は含みません。</small>
+<textarea id="diagnosis" rows="5" readonly hidden aria-label="コピー用の診断"></textarea>
+<div id="brief"></div>
+<section id="matrixPanel" hidden>
+<h3>同じデータで観測条件を比較</h3>
+<small>左端の条件で銘柄別の結果を切り替えます。1分 × 60秒が0.2と同じ設定です。観測を延ばすと買値や売値、保有時間も変わり得ます。</small>
+<div class="deck"><table id="matrix" aria-label="VWAP判定区間と売買観測時間の比較">
+<thead><tr><th scope="col">判定幅 × 観測上限</th><th scope="col">判定可</th><th scope="col">買い</th><th scope="col">試算完了</th><th scope="col">決済不明</th><th scope="col">完了0の<br>銘柄数</th><th scope="col">上昇継続</th><th scope="col">VWAP回復</th><th scope="col">0.2と共通</th><th scope="col">追加</th><th scope="col">除外に<br>変化</th></tr></thead><tbody id="matrixBody"></tbody>
+</table></div>
+<small>単位は「銘柄数」以外すべて延べ日数です。上昇継続・VWAP回復は試算を完了した回数です。右側3列は0.2の試算完了日との比較です。各行は別の試算で、件数は合算できません。</small>
+</section>
+<p id="note" role="status"></p><small id="volumeNote"></small>
+
+<div class="deck" id="replayDeck"><table id="replay"><thead><tr><th>銘柄</th><th>試算可 ／ 収録</th><th>出来高の照合</th><th>条件なし</th><th>上昇継続</th><th>VWAP回復</th></tr></thead><tbody id="experiments"></tbody></table></div>
+<small>平均損益は費用を引いた100株あたりの完了分のみです。各銘柄の「日別明細」で、初回の記録時刻と除外理由を確認できます。</small>
+</section>
+<details id="rules"><summary>試算ルールとデータの扱い</summary>
+<p>判断は日本時間9時15分です。どの条件も、基準・前半・後半の3区間でそれぞれ出来高加重平均価格（VWAP）を計算します。1件も約定のない区間があれば判定を保留します。欠けた値の補完や後の約定の流用は行いません。</p>
+<p><b>1分判定（0.2から継続）</b>　基準は9時00〜12分台、前半は13分台、後半は14分台です。0.1を選ぶと、最初の記録が9時00分00秒より後の日も除外します。</p>
+<p><b>3分判定（0.3の比較用）</b>　基準は9時00〜08分台、前半は09〜11分台、後半は12〜14分台です。最初の約定が遅い日は、基準区間に約定がなく、1分判定で使えた日が外れることもあります。記録の遅れと冒頭の欠測は区別できません。</p>
+<p>「上昇継続」は前半のVWAPが基準を上回り、後半がさらに上昇した日です。「VWAP回復」は前半が基準を下回り、後半が基準を超えた日です。「条件なし」は同じ観測要件を満たしたすべての日を比較に使います。</p>
+<p>買いは9時15分01秒、売りは9時30分01秒から、それぞれ60秒または180秒の範囲で最初の約定秒を使います。60秒では9時16分00秒と9時31分00秒まで、180秒では9時18分00秒と9時33分00秒までです。売りの開始時刻は買いが遅れても固定します。実際の保有時間は変わります。</p>
+<p>最初の約定秒の数量合計が100株以上の場合だけ、その秒の買いは最高値、売りは最低値で100株と仮定します。100株未満なら後の秒で置き換えません。観測があっても、板の厚さや実際の約定可否は分かりません。費用は仮に往復100円、税引き前です。</p>
+<p>40万行ちょうどの歩み値の最古日、不正行を含む歩み値ファイル、百株・千株表示の歩み値を除外します。同日が複数ファイルにある場合、初期設定では40万行の最古日を先に外し、ほかの記録が1つならそれを使います。複数残った場合は同じ銘柄・日付で、見出しを含むCSVの全項目と当日の全行・掲載順の一致をSHA-256で確認できるときだけ1ファイル分を使います。元の行は書き換えません。内容が異なる場合は合算せず、その日を除外します。日足の重複は照合対象外です。複数の理由がある場合は最初に該当した理由を1つ数えます。買いの条件を満たしても売りを観測できなかった日は「決済不明」です。損益の平均に含めないため、決済しにくい日の損失が見えない可能性があります。</p>
+<p>日足と歩み値の数量は同じ単位と仮定します。差は歩み値合計から日足出来高を引いた値です。日足なし・重複・数量不明は別に表示します。照合結果は当日の判定に使いません。出来高が一致しても全約定の収録は保証されません。</p>
+<p>同じ100株でも必要資金は銘柄ごとに異なります。標準誤差は各日を独立と仮定して、標本標準偏差を回数の平方根で割った値です。1回では算出できません。検証期間を見てから条件を変更したため、別期間の検証が必要です。売買推奨や投資順位の根拠としては未検証です。</p>
+</details>
+</div></section></article>
+<h2>歩み値と日足の収録状況</h2><article id="stats"></article><small id="scope"></small><div class="actions"><button id="report">収録日数を表示</button><small>全銘柄の収録期間・日数と確認事項のみ。表示後、Ctrl+C でコピーできます。</small></div><textarea id="output" aria-label="共有用の集計" rows="7" readonly hidden></textarea>
+<article id="alerts" hidden></article>
+<nav id="tabs"><input id="find" type="search" placeholder="コード・銘柄名" aria-label="コード・銘柄名を検索"></nav>
+<div class="deck"><table><thead><tr><th>コード・銘柄名</th><th>歩み値の収録日</th><th>日足の収録日</th><th>確認事項</th></tr></thead><tbody id="list"></tbody></table></div>
+<footer>銘柄コードを押すとファイルごとの行数と収録範囲が開きます。収録日数は日付の種類数です。全約定の収録は保証できません。最初や最後の時刻が立会の境界と違っても、取引がなかった可能性があります。重複候補は同銘柄・同日で時刻範囲が重なるファイルです。行の削除、同一秒内の順序推定、欠測の補完は行いません。<br>このページでの試算は他の画面に反映されません。過去の成績から将来の利益を保証することはできません。</footer>
+</main>
+</body>
+</html>

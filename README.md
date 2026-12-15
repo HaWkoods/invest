@@ -2,7 +2,9 @@
 
 日本株の日中取引を対象に、リスクと費用を考慮して戦略を比較し、見送りを含む判断を検証する。
 
-[監視・模擬売買デモ](https://hawkoods.github.io/invest/desk/) · [戦略比較](https://hawkoods.github.io/invest/desk/review.html) · [ファイル分析](https://hawkoods.github.io/invest/app/) · [学習サイト](https://hawkoods.github.io/invest/)
+[監視・模擬売買デモ](https://hawkoods.github.io/invest/desk/) · [戦略比較](https://hawkoods.github.io/invest/desk/review.html) · [歩み値の過去検証](https://hawkoods.github.io/invest/replay/) · [ファイル分析](https://hawkoods.github.io/invest/app/) · [学習サイト](https://hawkoods.github.io/invest/)
+
+「歩み値の過去検証」では、利用権限のある歩み値CSVと任意の日足CSVをブラウザ内で読み込み、銘柄ごとに戦略候補と過去の成績を比較できる。CSVや銘柄設定の送信・自動保存は行わない。「架空データで試す」からも操作を確認できる。
 
 公開デモは架空相場のみで動作する。実市場の予測性能・収益性は未検証。本人のPCで使う証券API連携部分、認証情報、受信データ、本人の取引情報は公開しない。自動発注なし。
 
