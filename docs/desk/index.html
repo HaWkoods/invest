@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>デイトレード｜Invest 模擬取引</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="desk.css">
+<script type="module" src="desk.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a href="./" class="brand"><img src="mark.svg" alt="" width="29" height="29">Invest</a>
+    <nav aria-label="メイン"><a href="./" aria-current="page">模擬取引</a><a href="../app/">ファイル分析</a><a href="../">学習サイト</a></nav>
+    <button id="local" class="outline">PC版の起動 <span aria-hidden="true">↗</span></button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <div class="heading"><h1>デイトレード</h1><span class="demo">架空データ</span></div>
+    <div class="controls">
+      <time id="clock">09:30:00</time>
+      <button id="play" class="pale" aria-pressed="false">▶ 再生</button>
+      <button id="step" title="5秒進める">+5秒</button>
+      <button id="reset" aria-label="最初に戻す" title="最初に戻す">↺</button>
+      <button id="prefs" class="settings"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 5h4m4 0h6M3 15h8m4 0h2"/><circle cx="9" cy="5" r="2"/><circle cx="13" cy="15" r="2"/></svg>条件設定</button>
+    </div>
+  </div>
+  <noscript>模擬取引にはJavaScriptを有効にしてください。</noscript>
+  <div class="layout">
+    <section class="panel watch" aria-labelledby="list-title">
+      <div class="sectionhead"><h2 id="list-title">監視銘柄 <span id="count"></span></h2>
+        <select id="filter" aria-label="監視銘柄を絞り込む"><option value="all">すべて</option><option value="ready">模擬候補</option><option value="held">保有中</option><option value="wait">条件待ち</option><option value="skip">見送り</option><option value="missing">判定不能</option></select>
+      </div>
+      <div class="watchrow colnames"><span>銘柄</span><span>現在値 / 前日比</span><span>判断</span></div>
+      <div id="list"></div>
+      <div class="listfoot"><span id="summary"></span><button class="link" id="show-stats">検証結果を見る →</button></div>
+    </section>
+    <section class="panel detail" id="focus" aria-label="選択銘柄の判断">
+      <div class="quote"><div><div class="eyeline"><b id="code"></b><span id="phase"></span></div><h2 id="name"></h2></div>
+        <div class="right"><div class="price"><span id="last">—</span> <small>円</small></div><span id="change"></span></div>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="decision">
+        <div class="sectionhead"><div class="heading"><span id="badge"></span><h3 id="rule"></h3></div><span id="term"></span></div>
+        <p id="why"></p>
+        <div id="prices" class="prices"></div>
+        <div class="outcome" id="outcome">
+          <div><div class="caption">模擬平均損益 <span id="unit"></span></div><strong id="average"></strong></div>
+          <div class="split"><div class="caption" id="label"></div><div class="meter" aria-hidden="true"><i id="up"></i><i id="down"></i><i id="neutral"></i></div><div id="legend"></div></div>
+        </div>
+        <p id="warning"></p>
+        <div class="actions"><span id="risk"></span><button id="buy" class="primary">模擬購入</button></div>
+      </div>
+    </section>
+  </div>
+  <section class="panel lower" id="report" aria-label="模擬取引の内訳">
+    <div class="tabs"><div id="tab-buttons">
+      <button data-tab="holdings" aria-pressed="true">模擬保有 <span id="held-count">0</span></button>
+      <button data-tab="ledger" aria-pressed="false">決済履歴</button>
+      <button data-tab="stats" aria-pressed="false">戦略の検証</button>
+      <button data-tab="method" aria-pressed="false">判定ルール</button>
+    </div><span id="total"></span></div>
+    <div id="holdings"></div><div id="ledger" hidden></div><div id="stats" hidden></div>
+    <div id="method" class="copy" hidden>
+      <h3>判定ルール</h3>
+      <p>売買の気配差が1円以内で、最良買い数量と最良売り数量の差を両者の合計で割った値（QI）が20%以上のときに、次の2条件を調べます。</p>
+      <p><b>上昇追随</b>　現在値が出来高加重平均価格（VWAP）を上回り、30秒で2円以上上昇。模擬買値から6円上を利確、4円下を損切りの基準にします。</p>
+      <p><b>押し目反発</b>　現在値がVWAPより2円以上低く、30秒で1円以上反発。模擬買値から4円上を利確、3円下を損切りの基準にします。</p>
+      <p><b>見送り</b>　最良売気配で全株買えない場合、想定損失が残りの損失枠を超える場合、または模擬平均損益から標準誤差の2倍を引いた値が0円以下なら見送ります。デモ用の基準です。</p>
+      <p><b>決済</b>　次の時点から5秒ごとに最良買気配を確認し、利確・損切り・期限の順で判定します。数量不足なら残りを次の時点に繰り越します。価格が飛ぶと想定損失を超えます。売買は100株単位です。</p>
+      <p><b>再生</b>　架空の15分を5倍速で再生します。開始前の60秒からVWAPを計算します。再生の初期化やページの再読み込みで模擬保有・決済履歴が消えます。</p>
+      <a href="https://github.com/HaWkoods/invest/blob/main/docs/desk-design.md">計算仕様と検証上の制約 ↗</a>
+    </div>
+  </section>
+  <footer><span>架空の銘柄と相場を使ったデモです。実市場での収益性は未検証です。注文は送信されません。</span><a href="https://github.com/HaWkoods/invest/blob/main/docs/production-rules.md">制作規約 ↗</a></footer>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="config" aria-labelledby="prefs-title">
+  <form id="form">
+    <div class="sectionhead"><h2 id="prefs-title">模擬取引の条件</h2><button type="button" class="close" aria-label="閉じる">×</button></div>
+    <label>取引数量（株）<select name="size"><option>100</option><option>200</option><option>300</option><option>500</option></select></label>
+    <label>保有期限（分）<select name="minutes"><option>1</option><option>3</option><option>5</option></select></label>
+    <label>往復費用（円 / 100株）<input type="number" name="fee" min="0" max="1000000" required></label>
+    <label>1取引の損失上限（円）<input type="number" name="risk" min="0" max="1000000" required></label>
+    <label>当日の損失上限（円）<input type="number" name="daily" min="0" max="1000000" required></label>
+    <p>変更後の条件で検証をやり直します。すでに保有している銘柄は購入時の条件を維持します。</p>
+    <div class="actions"><button type="button" id="initial">初期値に戻す</button><button type="submit" class="primary">設定を適用</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-labelledby="local-title">
+  <div class="sectionhead"><h2 id="local-title">本人PCで開く</h2><button class="close" aria-label="閉じる">×</button></div>
+  <p>API連携用の非公開版を用意したPCで、先にローカルアプリを起動してください。別のタブでそのPCの監視画面を開きます。</p>
+  <p>公開デモには証券口座や認証情報を入力する機能はありません。公開ページはPC版からデータを取得しません。</p>
+  <a href="http://127.0.0.1:18765/" target="_blank" rel="noopener noreferrer" class="primary">PC版を開く ↗</a>
+</dialog>
+</body></html>

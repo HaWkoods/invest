@@ -2,7 +2,7 @@ import {runFeatures} from "./feature-engine.mjs";
 import {validateDerived} from "./derived-validator.mjs";
 import {runTheoryIntegration} from "./theory-integration.mjs";
 import {theoryRequests,theoryOptions} from "./theory-ui-helpers.mjs";
-import {createStrategyExport} from "./strategy-export.mjs?v=0391";
+import {createStrategyExport} from "./strategy-export.mjs?v=200";
 import {analyzeContexts} from "./multi-context.mjs?v=0391";
 async function analyzeOne(data){
  try{

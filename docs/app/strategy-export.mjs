@@ -95,6 +95,7 @@ function snapshot(o,tau,mode){
  return out;
 }
 function createStrategyExport(packet,run){
+ if(packet?.sources?.some(source=>source.kind==="api"))throw Error("API_SOURCE_EXPORT_DISABLED");
  if(!run?.ok||!run.input_packet_ref||run.settings?.input_packet_ref!==run.input_packet_ref)throw Error("SHARE_REQUIRES_COMPLETED_ANALYSIS");
  const s=run.settings,o=packet.observations.find(x=>x.id===s.observation_id);
  if(!o||!["trades","order_book"].includes(o.kind))throw Error("SHARE_OBSERVATION_REQUIRED");

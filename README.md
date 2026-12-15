@@ -1,6 +1,12 @@
 # 投資理論
 
-投資戦略分析アプリを先行する教育・研究プロジェクト。既存の学習サイトと共通知識基盤を維持する。
+日本株の日中取引を対象に、リスクと費用を考慮して戦略を比較し、見送りを含む判断を検証する。
+
+[監視・模擬売買デモ](https://hawkoods.github.io/invest/desk/) · [ファイル分析](https://hawkoods.github.io/invest/app/) · [学習サイト](https://hawkoods.github.io/invest/)
+
+公開デモは架空相場のみで動作する。実市場の予測性能・収益性は未検証。本人のPCで使う証券API連携部分、認証情報、受信データ、本人の取引情報は公開しない。自動発注なし。
+
+- [デモの操作と計算仕様](docs/desk-design.md)
 
 - [共通作業指示（ChatGPT・開発エージェント）](AGENTS.md)
 - [制作規約](docs/production-rules.md)
@@ -11,9 +17,9 @@
 - [市場特徴量の初期定義台帳](docs/feature-definitions.md)
 - [ティック時間足生成モジュール](docs/tick-aggregation.md)
 
-ローカル閲覧: `python -m http.server 8000 --directory docs` → http://localhost:8000/ 。ファイルを直接開かずHTTP経由で閲覧する。
+ローカル閲覧: `python -m http.server 8000 --bind 127.0.0.1 --directory docs` → http://127.0.0.1:8000/desk/ 。ファイルを直接開かずHTTP経由で閲覧する。
 
-検査: `python -m pip install jsonschema` の後 `python scripts/validate.py`。公開: Settings → Pages → Deploy from a branch → main /docs → Save。公開URLは設定・デプロイ後に確認する。
+検査: `python -m pip install jsonschema` の後 `python scripts/validate.py`。Node.js で `node --test scripts/test-*.mjs` を実行する。公開元は main の docs ディレクトリ。
 
 - [派生データ・厳密算術・特徴量エンジン](docs/feature-engine.md)
 

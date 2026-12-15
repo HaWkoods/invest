@@ -2,7 +2,7 @@
 
 2026-12-09。規約 v1.0 に基づく。静的 HTML/CSS/JavaScript、JSON 台帳、MathJax 3.2.2 CDN、GitHub Pages (main /docs) を採用。バックエンド・APIキー不要。CDNが利用できない場合は数式原文となる。
 
-2026-12-10 追記: 本書は既存学習サイトの仕様。現行の優先順位は分析アプリ先行（[制作規約 v1.1](production-rules.md)、[アプリ開発計画](app-roadmap.md)）。
+2026-12-10 追記: 本書は既存学習サイトの仕様。現行の優先順位は分析アプリ先行（[制作規約 v2.0](production-rules.md)、[アプリ開発計画](app-roadmap.md)）。
 
 ## 正本と更新
 

@@ -1,5 +1,5 @@
 import {initCSVInput} from "./csv-ui.mjs?v=0391";
-import {initAnalysis} from "./analysis-ui.mjs?v=0391";
+import {initAnalysis} from "./analysis-ui.mjs?v=200";
 import {validate,correct,ptr} from "./validator.mjs";
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 let schema,packet=null,original=null;
@@ -21,7 +21,12 @@ function setOptions(select,values){select.replaceChildren();for(const [value,lab
 function fields(){const o=packet?.observations.find(x=>x.id===$("observation").value);const f=o?flatten(o.data,"",[],500).filter(([,v])=>v===null||typeof v!=="object"):[];setOptions($("field"),f.map(([p,v])=>[p,p+" = "+fmt(v)]));if(o&&flatten(o.data,"",[],501).length>500){const e=el("option","その他の項目（JSON Pointerを指定）");e.value="__custom__";$("field").append(e)}$("correct").disabled=!f.length;value()}
 function selectedPath(){return $("field").value==="__custom__"?$("custom-field").value:$("field").value}
 function value(){$("custom-field").hidden=$("field").value!=="__custom__";const o=packet?.observations.find(x=>x.id===$("observation").value);const r=o?ptr(o.data,selectedPath()):{ok:false};$("value").value=r.ok?JSON.stringify(r.value):""}
-function run({resetOriginal=false}={}){csv.reset();analysis.reset();try{const text=$("raw").value;if(text.length>limit)throw Error("入力が大きすぎます。5MB以下に分割してください");if(!text.trim())throw Error("CSVを取り込むか、任意のJSONを入力してください");const p=JSON.parse(text);const r=validate(p,schema);packet=r.ok?p:null;if(r.ok&&(resetOriginal||original===null))original=text;render(p,r);$("edit").hidden=!r.ok||!p.observations.length;$("export").hidden=!r.ok;$("state").textContent=r.ok?"検査通過（警告 "+r.warnings.length+"件）":"検査エラー "+r.errors.length+"件";if(r.ok){analysis.setPacket(p);csv.setPacket(p);setOptions($("observation"),p.observations.map(o=>[o.id,o.id+" / "+kindLabels[o.kind]]));fields()}return r.ok}catch(e){packet=null;$("result").hidden=true;$("edit").hidden=true;$("export").hidden=true;$("state").textContent="入力エラー: "+e.message;return false}}
+function run({resetOriginal=false}={}){csv.reset();analysis.reset();try{const text=$("raw").value;if(text.length>limit)throw Error("入力が大きすぎます。5MB以下に分割してください");if(!text.trim())throw Error("CSVを取り込むか、任意のJSONを入力してください");const p=JSON.parse(text);
+if(Array.isArray(p?.sources)&&p.sources.some(s=>s?.kind==="api")){
+ $("csv-state").textContent="API出典を含む資料は保存・共有の対象外です。";
+ throw Error("API出典を含む資料はファイル分析に取り込めません。");
+}
+const r=validate(p,schema);packet=r.ok?p:null;if(r.ok&&(resetOriginal||original===null))original=text;render(p,r);$("edit").hidden=!r.ok||!p.observations.length;$("export").hidden=!r.ok;$("state").textContent=r.ok?"検査通過（警告 "+r.warnings.length+"件）":"検査エラー "+r.errors.length+"件";if(r.ok){analysis.setPacket(p);csv.setPacket(p);setOptions($("observation"),p.observations.map(o=>[o.id,o.id+" / "+kindLabels[o.kind]]));fields()}return r.ok}catch(e){packet=null;$("result").hidden=true;$("edit").hidden=true;$("export").hidden=true;$("state").textContent="入力エラー: "+e.message;return false}}
 function load(text){$("raw").value=text;original=null;invalidate();return schema?run({resetOriginal:true}):false}
 function save(text,name){const a=el("a");const u=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $("raw").addEventListener("input",invalidate);$("validate").onclick=()=>run({resetOriginal:true});$("format").onclick=()=>{try{$("raw").value=JSON.stringify(JSON.parse($("raw").value),null,2);invalidate()}catch(e){$("state").textContent="JSON構文エラー: "+e.message}};

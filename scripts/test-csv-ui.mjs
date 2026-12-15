@@ -14,7 +14,7 @@ async function testCSVUI(ui,html,I,Q,V,schema,N,assert){
  // Byte decoding is covered separately; UI test uses decoded text as a fixture.
  const csv="日付,時間 ,約定値,出来高\n2026/12/09,09:00:00,315,100\n2026/12/09,09:01:00,316,200\n2026/12/09,09:01:00,316,200";
  const mockDecode=bytes=>({text:bytes,encoding:"utf-8"});
- const api=new Function("document","parseCSV","detectCSV","decodeCSV","filenameCode","importCSV","combineCSV","mergePackets","summarizeQuote",ui.replace(/^import[^\n]*\n/gm,"").replace("export {initCSVInput};","return initCSVInput;"))(document,I.parseCSV,I.detectCSV,mockDecode,I.filenameCode,I.importCSV,I.combineCSV,I.mergePackets,Q.summarizeQuote);
+ const api=new Function("document","parseCSV","detectCSV","decodeCSV","filenameCode","importCSV","combineCSV","mergePackets","summarizeQuote","summarizeVWAP",ui.replace(/^import[^\n]*\n/gm,"").replace("export {initCSVInput,quoteDisplay};","return initCSVInput;"))(document,I.parseCSV,I.detectCSV,mockDecode,I.filenameCode,I.importCSV,I.combineCSV,I.mergePackets,Q.summarizeQuote,Q.summarizeVWAP);
  let raw="",loaded=null,ctl,count=0;
  const test=async(name,fn)=>{try{await fn();count++}catch(e){throw Error(name+": "+e.message)}};
  ctl=api({getSchema:()=>schema,getRaw:()=>raw,loadPacket:text=>{const p=JSON.parse(text);if(!V.validate(p,schema).ok)return false;raw=text;loaded=p;ctl.setPacket(p);return true},validate:V.validate,limit:5000000});
